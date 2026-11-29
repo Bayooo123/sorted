@@ -36,8 +36,13 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   if (req.mode === 'navigate' && url.pathname.startsWith('/enough/app')) {
+    // cache: 'no-store' so this actually hits the network every time, not
+    // just the service-worker fetch() call — without it, the browser's own
+    // HTTP cache can silently hand back a stale response here, making a
+    // fresh deploy invisible until a second reload even though this handler
+    // never touched the SW cache for it.
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-store' })
         .then((res) => {
           const copy = res.clone();
           caches.open(CACHE).then((c) => c.put(SHELL, copy));
