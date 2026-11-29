@@ -25,6 +25,42 @@ export interface EnoughAccountView {
   description: string | null;
 }
 
+/**
+ * PLAN.md "TransactPay integration" — one row of
+ * EnoughAccountsService.getProviderAudit's admin-only report: does this
+ * account have a working virtual account, and with which provider/bank.
+ * Built to answer "which existing accounts still need migrating onto
+ * TransactPay" without guessing — read straight from this module's own
+ * table, no provider API calls.
+ */
+export interface ProviderAuditRow {
+  userId: string;
+  email: string | null;
+  provider: string;
+  capabilityStatus: EnoughCapabilityStatus;
+  /** True only once BOTH capabilityStatus is 'active' AND a real account number has been read back. */
+  hasVirtualAccount: boolean;
+  virtualAccountNumber: string | null;
+  virtualAccountBankName: string | null;
+  virtualAccountBankCode: string | null;
+  availableBalanceKobo: string;
+  createdAt: string;
+}
+
+export interface ProviderAuditSummary {
+  totalAccounts: number;
+  /** Count of accounts per `provider` value ('bachs' | 'nomba' | 'paga' | 'transactpay'). */
+  byProvider: Record<string, number>;
+  /** Accounts where capabilityStatus is 'active' but virtualAccountNumber is still null — stuck, not just pending. */
+  activeWithoutVirtualAccount: number;
+  withoutVirtualAccount: number;
+}
+
+export interface ProviderAuditResult {
+  summary: ProviderAuditSummary;
+  accounts: ProviderAuditRow[];
+}
+
 /** One suggested (or applied) purpose + its share of income — see EnoughPlanService. */
 export interface PlanPurpose {
   name: string;

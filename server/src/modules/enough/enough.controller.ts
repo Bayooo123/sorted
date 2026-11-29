@@ -81,4 +81,11 @@ export class EnoughController {
   migrateAllToTransactPay() {
     return this.accounts.migrateAllToTransactPay();
   }
+
+  /** Admin-only (x-admin-key) — see EnoughAccountsService.getProviderAudit's doc comment. */
+  @UseGuards(AdminGuard)
+  @Get('admin/provider-audit')
+  getProviderAudit() {
+    return this.accounts.getProviderAudit();
+  }
 }
