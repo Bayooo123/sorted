@@ -66,20 +66,40 @@ export class TransactPayPayoutProvider implements BachsPayoutPort {
     if (!creds) throw new Error('TransactPay not configured (missing TRANSACTPAY_PUBLIC_KEY/TRANSACTPAY_SECRET_KEY/TRANSACTPAY_ENCRYPTION_KEY)');
     const encrypted = transactPayEncrypt({ bankCode, accountNumber }, creds.encryptionKey);
     let response: Response;
+    let rawText: string;
     try {
       response = await fetch(`${creds.baseUrl}/payout/name-enquiry`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'api-key': creds.publicKey, encryption: 'RSA' },
         body: JSON.stringify(encrypted),
       });
+      rawText = await response.text();
     } catch (err) {
+      this.logger.warn(`TransactPay name-enquiry request failed before a response came back: ${err instanceof Error ? err.message : err}`);
       throw new Error(`TransactPay name-enquiry request failed: ${err instanceof Error ? err.message : err}`);
     }
-    const json = (await response.json().catch(() => null)) as { accountName?: string; accountNumber?: string } | null;
-    if (!response.ok || !json?.accountName) {
-      throw new Error("Couldn't resolve that account — check the bank and account number.");
+    const json = (() => {
+      try {
+        return JSON.parse(rawText) as { accountName?: string; accountNumber?: string; message?: string; data?: { accountName?: string; accountNumber?: string } };
+      } catch {
+        return null;
+      }
+    })();
+    // Doc sample shows a flat response, but every other TransactPay
+    // endpoint wraps its payload in "data" — checking both rather than
+    // assuming the sample is exhaustive, now that this is logged either
+    // way if neither shape has what's needed.
+    const accountName = json?.accountName ?? json?.data?.accountName;
+    const resolvedAccountNumber = json?.accountNumber ?? json?.data?.accountNumber;
+    if (!response.ok || !accountName) {
+      this.logger.warn(
+        `TransactPay name-enquiry did not resolve bankCode=${bankCode} — HTTP ${response.status}, body: ${rawText.slice(0, 500)}`,
+      );
+      throw new Error(
+        json?.message ? `Couldn't resolve that account: ${json.message}` : "Couldn't resolve that account — check the bank and account number.",
+      );
     }
-    return { accountName: json.accountName, accountNumber: json.accountNumber ?? accountNumber };
+    return { accountName, accountNumber: resolvedAccountNumber ?? accountNumber };
   }
 
   /** No-op — see this class's doc comment on why TransactPay needs no pull-to-platform step. */
@@ -116,23 +136,28 @@ export class TransactPayPayoutProvider implements BachsPayoutPort {
       creds.encryptionKey,
     );
     let response: Response;
+    let rawText: string;
     try {
       response = await fetch(`${creds.baseUrl}/payout/initiate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'api-key': creds.publicKey, encryption: 'RSA' },
         body: JSON.stringify(encrypted),
       });
+      rawText = await response.text();
     } catch (err) {
+      this.logger.warn(`TransactPay payout/initiate request failed before a response came back: ${err instanceof Error ? err.message : err}`);
       throw new Error(`TransactPay payout/initiate request failed: ${err instanceof Error ? err.message : err}`);
     }
-    const json = (await response.json().catch(() => null)) as {
-      status?: string;
-      statusCode?: string;
-      message?: string;
-      data?: { payoutReference?: string }[];
-    } | null;
+    const json = (() => {
+      try {
+        return JSON.parse(rawText) as { status?: string; statusCode?: string; message?: string; data?: { payoutReference?: string }[] };
+      } catch {
+        return null;
+      }
+    })();
     const payoutReference = json?.data?.[0]?.payoutReference;
     if (!response.ok || json?.statusCode !== '00' || !payoutReference) {
+      this.logger.warn(`TransactPay payout/initiate failed for reference ${input.reference} — HTTP ${response.status}, body: ${rawText.slice(0, 500)}`);
       throw new Error(json?.message ? `TransactPay payout failed: ${json.message}` : 'TransactPay payout failed or TransactPay is not configured — see server logs');
     }
     // "has been logged for processing" per TransactPay's own sample
