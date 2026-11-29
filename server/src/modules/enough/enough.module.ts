@@ -103,11 +103,35 @@ import {
       },
       inject: [ConfigService, BachsPayoutProvider, NombaPayoutProvider, PagaPayoutProvider, TransactPayPayoutProvider],
     },
-    // PLAN.md "Settlement sweep" — fixed to TransactPay as of the same
-    // 2026-11-29 decision, never switched by ENOUGH_PROVIDER_KEY. Paga
-    // moved from "the fixed destination" to an ordinary SWEEP SOURCE
-    // alongside Bachs/Nomba — see SettlementSweepService's doc comment.
-    { provide: SETTLEMENT_PAYOUT_PORT, useExisting: TransactPayPayoutProvider },
+    {
+      provide: SETTLEMENT_PAYOUT_PORT,
+      // PLAN.md "Settlement sweep" — deliberately NOT read from
+      // ENOUGH_PROVIDER_KEY: that variable only controls which provider
+      // NEW signups are created under, and defaults to TransactPay, but
+      // every REAL user payout (EnoughPaymentsService.initiatePayment,
+      // for every account regardless of its own provider) executes
+      // through whichever provider this resolves to — switching it
+      // affects live money movement for the whole product immediately,
+      // not just new accounts, so it needs its own explicit opt-in,
+      // separate from and independent of ENOUGH_PROVIDER_KEY.
+      //
+      // Defaults to Paga — the one rail actually proven to pay out in
+      // production today — until SETTLEMENT_PAYOUT_PROVIDER_KEY=transactpay
+      // is set deliberately, after TransactPay's payout flow (Name
+      // Enquiry / Initiate / Requery, and the payout-webhook
+      // reconciliation in EnoughPaymentsService.handlePayoutWebhook) has
+      // actually been exercised against real money. Flipping this before
+      // that would silently move EVERY existing user's live payouts onto
+      // an unproven rail the moment it deploys — see
+      // TransactPayPayoutProvider's doc comment for what's still
+      // unconfirmed (no documented webhook signature, no confirmed
+      // list-banks endpoint).
+      useFactory: (config: ConfigService, paga: PagaPayoutProvider, transactpay: TransactPayPayoutProvider): BachsPayoutPort => {
+        const key = config.get<string>('SETTLEMENT_PAYOUT_PROVIDER_KEY');
+        return key === 'transactpay' ? transactpay : paga;
+      },
+      inject: [ConfigService, PagaPayoutProvider, TransactPayPayoutProvider],
+    },
   ],
 })
 export class EnoughModule {}
