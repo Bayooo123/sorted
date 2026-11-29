@@ -90,7 +90,18 @@ export class EnoughPaymentsService {
 
   async resolveAccount(userId: string, bankCode: string, accountNumber: string): Promise<ResolvedAccount> {
     await this.requireAccount(userId);
-    return this.settlement.resolveAccount(bankCode, accountNumber);
+    try {
+      return await this.settlement.resolveAccount(bankCode, accountNumber);
+    } catch (err) {
+      // No global exception filter exists in this app — an un-wrapped
+      // Error here reaches the client as a generic 500 "Internal server
+      // error" with no actionable message, which is what a bad account
+      // number or an unreachable provider both looked like before this
+      // wrap existed. The real cause is always logged by the provider
+      // itself before it throws; this just gives the user something
+      // they can act on instead of a dead end.
+      throw new BadRequestException(err instanceof Error ? err.message : "Couldn't resolve that account — check the bank and account number.");
+    }
   }
 
   async listPayments(userId: string): Promise<PaymentEventView[]> {
@@ -116,8 +127,17 @@ export class EnoughPaymentsService {
     const pinMatches = await bcrypt.compare(pin, account.transactionPinHash);
     if (!pinMatches) throw new UnauthorizedException('Incorrect PIN.');
 
-    // Resolved server-side, authoritative — never trusts a client-supplied name.
-    const resolved = await this.settlement.resolveAccount(bankCode, accountNumber);
+    // Resolved server-side, authoritative — never trusts a client-supplied
+    // name. Wrapped the same way resolveAccount (above) is — no global
+    // exception filter exists in this app, so an un-wrapped Error here
+    // would reach the client as a bare 500 before any money is even
+    // debited, with no indication of what actually went wrong.
+    let resolved: ResolvedAccount;
+    try {
+      resolved = await this.settlement.resolveAccount(bankCode, accountNumber);
+    } catch (err) {
+      throw new BadRequestException(err instanceof Error ? err.message : "Couldn't resolve that account — check the bank and account number.");
+    }
     const bank = (await this.settlement.listBanks()).find((b) => b.code === bankCode);
 
     let purposeId: string | null = null;
