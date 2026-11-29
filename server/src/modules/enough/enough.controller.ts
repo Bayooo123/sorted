@@ -6,6 +6,7 @@ import { EnoughAccountsService } from './enough-accounts.service';
 import { SubmitIdentityDto } from './dto/submit-identity.dto';
 import { SetTransactionPinDto } from './dto/set-transaction-pin.dto';
 import { UpdateDescriptionDto } from './dto/update-description.dto';
+import { MigrateToTransactPayByEmailDto } from './dto/migrate-to-transactpay-by-email.dto';
 
 /**
  * PLAN.md "Enough: Bachs Connect account per signup" — reuses Sorted's
@@ -80,6 +81,18 @@ export class EnoughController {
   @Post('admin/migrate-all-to-transactpay')
   migrateAllToTransactPay() {
     return this.accounts.migrateAllToTransactPay();
+  }
+
+  /**
+   * Admin-only (x-admin-key) — same as migrate-to-transactpay above, but
+   * by Sorted email instead of userId, for support/ops lookups where the
+   * internal id isn't on hand. See EnoughAccountsService.
+   * migrateToTransactPayByEmail's doc comment.
+   */
+  @UseGuards(AdminGuard)
+  @Post('admin/migrate-to-transactpay-by-email')
+  migrateToTransactPayByEmail(@Body() dto: MigrateToTransactPayByEmailDto) {
+    return this.accounts.migrateToTransactPayByEmail(dto.email);
   }
 
   /** Admin-only (x-admin-key) — see EnoughAccountsService.getProviderAudit's doc comment. */
