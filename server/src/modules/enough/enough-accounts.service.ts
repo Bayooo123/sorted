@@ -566,6 +566,18 @@ export class EnoughAccountsService {
   }
 
   /**
+   * Convenience wrapper over migrateToTransactPay for admin use when only
+   * the user's Sorted email is on hand (e.g. support/ops lookups) rather
+   * than their internal userId. Not a separate identity path — just a
+   * lookup, then the same migration.
+   */
+  async migrateToTransactPayByEmail(email: string): Promise<EnoughAccountView> {
+    const user = await this.prisma.user.findUnique({ where: { email } });
+    if (!user) throw new NotFoundException(`No Sorted user found with email ${email}.`);
+    return this.migrateToTransactPay(user.id);
+  }
+
+  /**
    * Loops migrateToTransactPay over every existing account not already on
    * TransactPay — mirrors migrateAllToPaga above exactly. One account's
    * failure doesn't stop the rest; each result is reported individually.
