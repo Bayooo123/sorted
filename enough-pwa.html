@@ -1061,7 +1061,7 @@ textarea.input{height:auto;min-height:160px;padding:14px 16px;line-height:1.5;re
       '<div class="field"><label for="acn">Account number</label><input class="input" id="acn" inputmode="numeric" maxlength="10" placeholder="10 digits" value="' + esc(payDraft.accountNumber) + '"></div>' +
       '<p id="who" class="hint" style="margin-top:8px;min-height:20px"></p>' +
       '<p class="err" id="err" hidden></p>' +
-      '<div class="cta"><button class="btn btn-ink" id="review" disabled>Review payment</button></div>');
+      '<div class="cta"><button class="btn btn-ink" id="review" disabled>Pay</button></div>');
 
     function paintAvail() { $('#avail').innerHTML = esc(srcName()) + ': <b>' + naira(srcAvail()) + '</b> available'; }
     paintAvail(); fitAmount($('#amt'));
