@@ -4,6 +4,7 @@ import { BachsPayoutPort, BankOption, ResolvedAccount } from '../enough.interfac
 import { transactPayEncrypt } from './transactpay-rsa.util';
 
 const TRANSACTPAY_BASE_URL_DEFAULT = 'https://payment-api-service.transactpay.ai';
+const PAYSTACK_BANK_LIST_URL = 'https://api.paystack.co/bank?country=nigeria';
 
 /**
  * PLAN.md "TransactPay integration" — Payouts API, confirmed against
@@ -19,11 +20,17 @@ const TRANSACTPAY_BASE_URL_DEFAULT = 'https://payment-api-service.transactpay.ai
  *
  * listBanks has NO confirmed TransactPay endpoint — the Payouts page's
  * NGN examples reference bank codes (e.g. "000033") inline but never
- * document a list-banks call the way Nomba/Paga each have one. Rather
- * than guess at a URL, this returns [] and logs a warning once — flagged
- * here, not silently assumed solved. Ask TransactPay support for either a
- * list-banks endpoint or their NIP bank-code reference table before
- * wiring up bank selection against this provider.
+ * document a list-banks call the way Nomba/Paga each have one. Resolved
+ * without guessing at a TransactPay URL: their own docs call bankCode a
+ * "6 digit NIP Bank Code" — a NATIONALLY STANDARDIZED code (NIBSS),
+ * confirmed not proprietary to TransactPay (unlike Paga's own opaque bank
+ * UUIDs) — so this instead calls Paystack's public, unauthenticated List
+ * Banks endpoint (https://api.paystack.co/bank?country=nigeria, confirmed
+ * live with no API key needed 2026-11-29) purely as a NIP bank-code
+ * reference lookup. No money is ever processed through Paystack. Codes
+ * are left-zero-padded to 6 digits to match TransactPay's own documented
+ * format exactly — confirmed against their own sample: "000033" is
+ * United Bank For Africa's plain code "033" padded out.
  *
  * Same unresolved webhook-signature gap as
  * TransactPayConnectAccountProvider — see its doc comment. Specifically
@@ -39,7 +46,7 @@ const TRANSACTPAY_BASE_URL_DEFAULT = 'https://payment-api-service.transactpay.ai
 @Injectable()
 export class TransactPayPayoutProvider implements BachsPayoutPort {
   private readonly logger = new Logger(TransactPayPayoutProvider.name);
-  private warnedNoBankList = false;
+  private cachedBanks: { banks: BankOption[]; fetchedAt: number } | null = null;
 
   constructor(private readonly config: ConfigService) {}
 
@@ -52,13 +59,42 @@ export class TransactPayPayoutProvider implements BachsPayoutPort {
     return { baseUrl, publicKey, secretKey, encryptionKey };
   }
 
-  /** See this class's doc comment — no confirmed TransactPay endpoint exists for this yet. */
+  /**
+   * See this class's doc comment — no TransactPay endpoint needed here,
+   * since the bankCode it wants is a standard NIP code. Pulled from
+   * Paystack's public bank-list endpoint (no API key, no money ever
+   * processed through Paystack), cached for an hour same as every other
+   * provider's listBanks in this codebase. Filters to NGN, transfer-
+   * capable entries only — this codebase's payouts are always NGN (see
+   * createWithdrawal's hardcoded creditCurrency/debitCurrency below) and
+   * a bank that can't receive NIP transfers is useless here regardless of
+   * its code being listed.
+   */
   async listBanks(): Promise<BankOption[]> {
-    if (!this.warnedNoBankList) {
-      this.logger.warn("TransactPayPayoutProvider.listBanks has no confirmed TransactPay endpoint — returning [] until one is confirmed. See this class's doc comment.");
-      this.warnedNoBankList = true;
+    const ONE_HOUR_MS = 60 * 60 * 1000;
+    if (this.cachedBanks && Date.now() - this.cachedBanks.fetchedAt < ONE_HOUR_MS) {
+      return this.cachedBanks.banks;
     }
-    return [];
+    let response: Response;
+    try {
+      response = await fetch(PAYSTACK_BANK_LIST_URL);
+    } catch (err) {
+      this.logger.warn(`Paystack bank-list request failed: ${err instanceof Error ? err.message : err}`);
+      return this.cachedBanks?.banks ?? [];
+    }
+    const json = (await response.json().catch(() => null)) as {
+      status?: boolean;
+      data?: { name?: string; code?: string; currency?: string; supports_transfer?: boolean }[];
+    } | null;
+    if (!response.ok || !json?.status || !json.data) {
+      this.logger.warn(`Paystack bank-list request failed: ${response.status} ${response.statusText}`);
+      return this.cachedBanks?.banks ?? [];
+    }
+    const banks: BankOption[] = json.data
+      .filter((b) => b.currency === 'NGN' && b.supports_transfer && b.code && b.name)
+      .map((b) => ({ name: b.name as string, code: (b.code as string).padStart(6, '0') }));
+    if (banks.length > 0) this.cachedBanks = { banks, fetchedAt: Date.now() };
+    return banks;
   }
 
   async resolveAccount(bankCode: string, accountNumber: string): Promise<ResolvedAccount> {
