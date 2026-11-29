@@ -22,6 +22,9 @@ import { NombaConnectAccountProvider } from './providers/nomba-connect-account.p
 import { NombaPayoutProvider } from './providers/nomba-payout.provider';
 import { PagaConnectAccountProvider } from './providers/paga-connect-account.provider';
 import { PagaPayoutProvider } from './providers/paga-payout.provider';
+import { TransactPayConnectAccountProvider } from './providers/transactpay-connect-account.provider';
+import { TransactPayPayoutProvider } from './providers/transactpay-payout.provider';
+import { TransactPayWebhookController } from './transactpay-webhook.controller';
 import {
   BachsConnectAccountPort,
   BachsPayoutPort,
@@ -48,6 +51,7 @@ import {
     EnoughPayoutWebhookController,
     NombaWebhookController,
     PagaWebhookController,
+    TransactPayWebhookController,
     SettlementCronController,
   ],
   providers: [
@@ -62,35 +66,72 @@ import {
     NombaPayoutProvider,
     PagaConnectAccountProvider,
     PagaPayoutProvider,
+    TransactPayConnectAccountProvider,
+    TransactPayPayoutProvider,
     {
       provide: BACHS_CONNECT_ACCOUNT_PORT,
-      // Paga is the default (unset, or any value other than 'bachs'/
-      // 'nomba') — Bachs doesn't support real transfers out yet and
-      // Paga is the one rail confirmed to both collect AND pay out, so
-      // it's the safer default for new signups. 'bachs'/'nomba' stay
-      // explicitly selectable.
+      // TransactPay is the default (unset, or any value other than
+      // 'bachs'/'nomba'/'paga') as of an explicit product decision
+      // 2026-11-29 to replace Paga for new signups — see
+      // TransactPayConnectAccountProvider's doc comment for the
+      // (unresolved) webhook-signature caveat before relying on this at
+      // real volume. 'bachs'/'nomba'/'paga' all stay explicitly
+      // selectable as a rollback path.
       useFactory: (
         config: ConfigService,
         bachs: BachsConnectAccountProvider,
         nomba: NombaConnectAccountProvider,
         paga: PagaConnectAccountProvider,
+        transactpay: TransactPayConnectAccountProvider,
       ): BachsConnectAccountPort => {
         const key = config.get<string>('ENOUGH_PROVIDER_KEY');
-        return key === 'bachs' ? bachs : key === 'nomba' ? nomba : paga;
+        return key === 'bachs' ? bachs : key === 'nomba' ? nomba : key === 'paga' ? paga : transactpay;
       },
-      inject: [ConfigService, BachsConnectAccountProvider, NombaConnectAccountProvider, PagaConnectAccountProvider],
+      inject: [ConfigService, BachsConnectAccountProvider, NombaConnectAccountProvider, PagaConnectAccountProvider, TransactPayConnectAccountProvider],
     },
     {
       provide: BACHS_PAYOUT_PORT,
-      useFactory: (config: ConfigService, bachs: BachsPayoutProvider, nomba: NombaPayoutProvider, paga: PagaPayoutProvider): BachsPayoutPort => {
+      useFactory: (
+        config: ConfigService,
+        bachs: BachsPayoutProvider,
+        nomba: NombaPayoutProvider,
+        paga: PagaPayoutProvider,
+        transactpay: TransactPayPayoutProvider,
+      ): BachsPayoutPort => {
         const key = config.get<string>('ENOUGH_PROVIDER_KEY');
-        return key === 'bachs' ? bachs : key === 'nomba' ? nomba : paga;
+        return key === 'bachs' ? bachs : key === 'nomba' ? nomba : key === 'paga' ? paga : transactpay;
       },
-      inject: [ConfigService, BachsPayoutProvider, NombaPayoutProvider, PagaPayoutProvider],
+      inject: [ConfigService, BachsPayoutProvider, NombaPayoutProvider, PagaPayoutProvider, TransactPayPayoutProvider],
     },
-    // PLAN.md "Settlement sweep" — fixed to Paga, never switched by
-    // ENOUGH_PROVIDER_KEY. See SETTLEMENT_PAYOUT_PORT's doc comment.
-    { provide: SETTLEMENT_PAYOUT_PORT, useExisting: PagaPayoutProvider },
+    {
+      provide: SETTLEMENT_PAYOUT_PORT,
+      // PLAN.md "Settlement sweep" — deliberately NOT read from
+      // ENOUGH_PROVIDER_KEY: that variable only controls which provider
+      // NEW signups are created under, and defaults to TransactPay, but
+      // every REAL user payout (EnoughPaymentsService.initiatePayment,
+      // for every account regardless of its own provider) executes
+      // through whichever provider this resolves to — switching it
+      // affects live money movement for the whole product immediately,
+      // not just new accounts, so it needs its own explicit opt-in,
+      // separate from and independent of ENOUGH_PROVIDER_KEY.
+      //
+      // Defaults to Paga — the one rail actually proven to pay out in
+      // production today — until SETTLEMENT_PAYOUT_PROVIDER_KEY=transactpay
+      // is set deliberately, after TransactPay's payout flow (Name
+      // Enquiry / Initiate / Requery, and the payout-webhook
+      // reconciliation in EnoughPaymentsService.handlePayoutWebhook) has
+      // actually been exercised against real money. Flipping this before
+      // that would silently move EVERY existing user's live payouts onto
+      // an unproven rail the moment it deploys — see
+      // TransactPayPayoutProvider's doc comment for what's still
+      // unconfirmed (no documented webhook signature, no confirmed
+      // list-banks endpoint).
+      useFactory: (config: ConfigService, paga: PagaPayoutProvider, transactpay: TransactPayPayoutProvider): BachsPayoutPort => {
+        const key = config.get<string>('SETTLEMENT_PAYOUT_PROVIDER_KEY');
+        return key === 'transactpay' ? transactpay : paga;
+      },
+      inject: [ConfigService, PagaPayoutProvider, TransactPayPayoutProvider],
+    },
   ],
 })
 export class EnoughModule {}

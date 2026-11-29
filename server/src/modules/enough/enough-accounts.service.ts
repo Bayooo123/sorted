@@ -13,6 +13,7 @@ import {
   SubmitIdentityInput,
 } from './enough.interface';
 import { PagaConnectAccountProvider } from './providers/paga-connect-account.provider';
+import { TransactPayConnectAccountProvider } from './providers/transactpay-connect-account.provider';
 import { SettlementSweepService } from './settlement-sweep.service';
 
 // Same rounds as IdentityService's own BCRYPT_ROUNDS — not imported, same
@@ -35,11 +36,13 @@ export class EnoughAccountsService {
     @Inject(BACHS_CONNECT_ACCOUNT_PORT) private readonly bachs: BachsConnectAccountPort,
     @Inject(NOTIFICATIONS_PORT) private readonly notifications: NotificationsPort,
     // Injected directly (not via the switchable BACHS_CONNECT_ACCOUNT_PORT
-    // token) — migrateToPaga below must always target Paga specifically,
-    // regardless of what ENOUGH_PROVIDER_KEY currently points new signups
-    // at, same reasoning as SettlementSweepService/EnoughPaymentsService
-    // injecting concrete provider classes directly elsewhere.
+    // token) — migrateToPaga/migrateToTransactPay below must always target
+    // Paga/TransactPay specifically, regardless of what ENOUGH_PROVIDER_KEY
+    // currently points new signups at, same reasoning as
+    // SettlementSweepService/EnoughPaymentsService injecting concrete
+    // provider classes directly elsewhere.
     private readonly paga: PagaConnectAccountProvider,
+    private readonly transactPay: TransactPayConnectAccountProvider,
     private readonly settlementSweep: SettlementSweepService,
   ) {}
 
@@ -88,10 +91,16 @@ export class EnoughAccountsService {
     // deposits actually land on, read once here (not re-derived later —
     // switching ENOUGH_PROVIDER_KEY afterward must never silently change
     // which provider an EXISTING account's money is tracked against).
-    // Paga is the default (unset, or anything other than 'bachs'/'nomba')
-    // — see enough.module.ts's factories for why.
+    // TransactPay is the default (unset, or anything other than
+    // 'bachs'/'nomba'/'paga') as of the 2026-11-29 decision to replace
+    // Paga — see enough.module.ts's factories for why. Getting this wrong
+    // mis-tags the account for SettlementSweepService (which provider to
+    // sweep FROM) and for EnoughPaymentsService.handlePayoutWebhook's
+    // TransactPay-specific reconciliation (enoughAccount.provider ===
+    // 'transactpay'), so every explicit value must be listed here, not
+    // just defaulted past.
     const providerKey = this.config.get<string>('ENOUGH_PROVIDER_KEY');
-    const provider = providerKey === 'bachs' || providerKey === 'nomba' ? providerKey : 'paga';
+    const provider = providerKey === 'bachs' || providerKey === 'nomba' || providerKey === 'paga' ? providerKey : 'transactpay';
 
     const account = await this.prisma.enoughAccount.create({
       data: {
@@ -468,14 +477,130 @@ export class EnoughAccountsService {
   }
 
   /**
+   * One-off, admin-triggered migration for an EXISTING account onto
+   * TransactPay — see EnoughController's admin route. Mirrors
+   * migrateToPaga above exactly (see its doc comment for the general
+   * reasoning: a real user's deposit account number is changing, which
+   * needs telling them, not silently flipping; the settlement sweep runs
+   * first for the same "don't orphan an un-swept sub-ledger" reason).
+   *
+   * One real difference from migrateToPaga: TransactPayConnectAccountProvider.
+   * createAccount returns OUR generated alias/reference, not TransactPay's
+   * real bank account number (see that class's doc comment on why) — so
+   * this makes a second call, ensureVirtualAccount, to fetch the actual
+   * accountNumber/bankName to store and show the user. If that second
+   * call fails, this throws rather than silently storing a half-migrated
+   * account (alias created at TransactPay but no known account number
+   * locally) — retrying migrateToTransactPay for the same user afterward
+   * would create a SECOND alias at TransactPay for them, so check
+   * TransactPay's dashboard for the first one before retrying.
+   */
+  async migrateToTransactPay(userId: string): Promise<EnoughAccountView> {
+    const account = await this.prisma.enoughAccount.findUnique({ where: { userId }, include: { user: true } });
+    if (!account) throw new NotFoundException('No Enough account for this user.');
+    if (account.provider === 'transactpay') throw new ConflictException('This account is already on TransactPay.');
+    if (!account.user.email) throw new BadRequestException('This account has no email on file — cannot register a TransactPay virtual account.');
+
+    const nameMatch = account.displayName.match(/^(\S+)\s+(.+?)\s*—\s*Enough\s*$/);
+    const firstName = nameMatch?.[1] ?? account.displayName;
+    const lastName = nameMatch?.[2] ?? '';
+
+    const oldAccountNumber = account.virtualAccountNumber;
+    const oldBankName = account.virtualAccountBankName;
+
+    await this.settlementSweep.runSweep();
+
+    const alias = await this.transactPay.createAccount({
+      contactEmail: account.user.email,
+      displayName: account.displayName,
+      firstName,
+      lastName,
+      bvn: '',
+    });
+    const virtualAccount = await this.transactPay.ensureVirtualAccount(alias);
+    if (!virtualAccount) {
+      throw new Error(
+        `TransactPay virtual account created (alias ${alias}) but its details could not be confirmed immediately — check TransactPay's dashboard before retrying this migration for user ${userId}, to avoid creating a duplicate alias.`,
+      );
+    }
+
+    await this.prisma.enoughAccount.update({
+      where: { id: account.id },
+      data: {
+        provider: 'transactpay',
+        bachsAccountId: alias,
+        capabilityStatus: 'active',
+        capabilityStatusDetail: null,
+        virtualAccountId: virtualAccount.id,
+        virtualAccountNumber: virtualAccount.accountNumber,
+        virtualAccountBankName: virtualAccount.bankName,
+        virtualAccountBankCode: virtualAccount.bankCode,
+      },
+    });
+
+    this.logger.log(
+      `Migrated Enough account ${account.id} (user ${userId}) from ${account.provider} to TransactPay (alias ${alias}, account ${virtualAccount.accountNumber})`,
+    );
+
+    // Critical, not fire-and-log — the whole point is the user finds out
+    // their deposit account number changed before they (or whoever pays
+    // them) sends money to the old one.
+    try {
+      await this.notifications.notify(
+        { userId, email: account.user.email },
+        {
+          kind: 'enough_deposit_account_changed',
+          oldAccountNumber,
+          oldBankName,
+          newAccountNumber: virtualAccount.accountNumber,
+          newBankName: virtualAccount.bankName,
+        },
+      );
+    } catch (err) {
+      this.logger.error(
+        `Deposit-account-changed email FAILED for user ${userId} after migrating to TransactPay (new account ${virtualAccount.accountNumber}) — tell them manually: ${err instanceof Error ? err.message : err}`,
+      );
+    }
+
+    return this.getAccountView(userId);
+  }
+
+  /**
+   * Loops migrateToTransactPay over every existing account not already on
+   * TransactPay — mirrors migrateAllToPaga above exactly. One account's
+   * failure doesn't stop the rest; each result is reported individually.
+   */
+  async migrateAllToTransactPay(): Promise<{ userId: string; status: 'migrated' | 'already_transactpay' | 'failed'; detail?: string }[]> {
+    const pending = await this.prisma.enoughAccount.findMany({
+      where: { provider: { not: 'transactpay' } },
+      select: { userId: true },
+    });
+
+    const results: { userId: string; status: 'migrated' | 'already_transactpay' | 'failed'; detail?: string }[] = [];
+    for (const { userId } of pending) {
+      try {
+        await this.migrateToTransactPay(userId);
+        results.push({ userId, status: 'migrated' });
+      } catch (err) {
+        if (err instanceof ConflictException) {
+          results.push({ userId, status: 'already_transactpay' });
+        } else {
+          this.logger.error(`Bulk migrate-to-transactpay failed for user ${userId}: ${err instanceof Error ? err.message : err}`);
+          results.push({ userId, status: 'failed', detail: err instanceof Error ? err.message : String(err) });
+        }
+      }
+    }
+    return results;
+  }
+
+  /**
    * Admin-only (see EnoughController's admin route) read report: which
    * existing accounts have a working virtual account, under which
-   * provider/bank, and which are stuck (capabilityStatus active but no
-   * virtual account number ever came back) — built to see what a future
-   * bulk migration onto TransactPay would need to touch, before that
-   * migration tooling lands on this branch. Pure read against this
-   * module's own table; makes no provider API calls, so it works
-   * regardless of whether TRANSACTPAY_* is configured anywhere yet.
+   * provider/bank — built so migrateAllToTransactPay's blast radius (and
+   * any account that's stuck — capabilityStatus active but no virtual
+   * account number ever came back) is visible before running it. Pure
+   * read against this module's own table; makes no provider API calls,
+   * so it works regardless of whether TRANSACTPAY_* is configured yet.
    */
   async getProviderAudit(): Promise<ProviderAuditResult> {
     const accounts = await this.prisma.enoughAccount.findMany({

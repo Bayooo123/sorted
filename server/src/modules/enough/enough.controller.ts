@@ -68,6 +68,20 @@ export class EnoughController {
     return this.accounts.migrateAllToPaga();
   }
 
+  /** Admin-only (x-admin-key) — see EnoughAccountsService.migrateToTransactPay's doc comment. */
+  @UseGuards(AdminGuard)
+  @Post('admin/:userId/migrate-to-transactpay')
+  migrateToTransactPay(@Param('userId') userId: string) {
+    return this.accounts.migrateToTransactPay(userId);
+  }
+
+  /** Admin-only (x-admin-key) — see EnoughAccountsService.migrateAllToTransactPay's doc comment. */
+  @UseGuards(AdminGuard)
+  @Post('admin/migrate-all-to-transactpay')
+  migrateAllToTransactPay() {
+    return this.accounts.migrateAllToTransactPay();
+  }
+
   /** Admin-only (x-admin-key) — see EnoughAccountsService.getProviderAudit's doc comment. */
   @UseGuards(AdminGuard)
   @Get('admin/provider-audit')

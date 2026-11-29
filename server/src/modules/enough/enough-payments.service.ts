@@ -1,8 +1,10 @@
 import { BadRequestException, Inject, Injectable, Logger, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../../prisma/prisma.service';
 import { NOTIFICATIONS_PORT, NotificationsPort } from '../reputation-notifications/notifications.interface';
 import { BankOption, PaymentEventView, PaymentSource, ResolvedAccount, SETTLEMENT_PAYOUT_PORT, BachsPayoutPort } from './enough.interface';
+import { TransactPayPayoutProvider } from './providers/transactpay-payout.provider';
 
 /**
  * PLAN.md "Enough: Make Payment" / "Settlement sweep" — debits the source
@@ -13,14 +15,17 @@ import { BankOption, PaymentEventView, PaymentSource, ResolvedAccount, SETTLEMEN
  * 'processing' for the payout webhook to resolve. A webhook-reported
  * failure also credits back, since the money demonstrably never left.
  *
- * Always uses SETTLEMENT_PAYOUT_PORT (fixed to Paga, never switched by
- * ENOUGH_PROVIDER_KEY) — NOT whichever provider this account's own
- * deposits happen to be tagged with (EnoughAccount.provider). A Bachs-
- * or Nomba-tagged account's money has to be physically swept into
- * Paga's settlement balance first (see SettlementSweepService) before a
- * payout for it can succeed; calling Bachs/Nomba directly here would
- * only ever see that one account's own un-swept balance, not the
- * platform's actual settled liquidity.
+ * Always uses SETTLEMENT_PAYOUT_PORT — Paga by default, TransactPay only
+ * once SETTLEMENT_PAYOUT_PROVIDER_KEY=transactpay is explicitly set (see
+ * that env var's doc comment in enough.module.ts for why this is pinned
+ * independently of ENOUGH_PROVIDER_KEY) — NOT whichever provider this
+ * account's own deposits happen to be tagged with (EnoughAccount.provider).
+ * A Bachs-, Nomba-, Paga-, or TransactPay-tagged account's money has to be
+ * physically swept into the settlement provider's balance first (see
+ * SettlementSweepService) before a payout for it can succeed; calling the
+ * account's own collection provider directly here would only ever see
+ * that one account's own un-swept balance, not the platform's actual
+ * settled liquidity.
  */
 @Injectable()
 export class EnoughPaymentsService {
@@ -28,8 +33,17 @@ export class EnoughPaymentsService {
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly config: ConfigService,
     @Inject(SETTLEMENT_PAYOUT_PORT) private readonly settlement: BachsPayoutPort,
     @Inject(NOTIFICATIONS_PORT) private readonly notifications: NotificationsPort,
+    // Injected directly (not via the switchable SETTLEMENT_PAYOUT_PORT
+    // token, even though it happens to resolve to this same class whenever
+    // SETTLEMENT_PAYOUT_PROVIDER_KEY=transactpay) — handlePayoutWebhook's
+    // TransactPay-specific reconciliation below must always be able to
+    // call confirmPayoutStatus whenever that's the CURRENT settlement
+    // rail, same reasoning as EnoughAccountsService injecting
+    // PagaConnectAccountProvider directly for migrateToPaga.
+    private readonly transactPayPayouts: TransactPayPayoutProvider,
   ) {}
 
   private toView(p: {
@@ -247,6 +261,41 @@ export class EnoughPaymentsService {
     if (payment.status !== 'processing') {
       this.logger.log(`Payout webhook for ${withdrawalId} already resolved (${payment.status}) — ignoring redelivery`);
       return;
+    }
+
+    // TransactPay publishes no webhook signature (see
+    // TransactPayPayoutProvider's doc comment) — a claimed "failed" is the
+    // one that can manufacture a double-spend (money already left via the
+    // real bank transfer, then gets credited back here too), so it's
+    // reconciled against TransactPay's own /payout/requery record before
+    // acting on it. A claimed "succeeded" only ever flips our own status
+    // column and moves no money, so it's left as-is for Bachs/Nomba/Paga
+    // parity — hardening it the same way is a reasonable follow-up, not a
+    // money-creating gap today.
+    //
+    // Gated on the CURRENT settlement rail (SETTLEMENT_PAYOUT_PROVIDER_KEY),
+    // NOT payment.enoughAccount.provider — every real payout executes
+    // through SETTLEMENT_PAYOUT_PORT regardless of which provider the
+    // paying account's own deposits are tagged under (see this class's top
+    // doc comment), so a Paga-tagged account's payout can still be a
+    // TransactPay withdrawal, and vice versa. Checking the account's own
+    // provider here would silently skip reconciliation for exactly the
+    // payouts it's meant to protect, or wrongly try to reconcile a
+    // Paga-executed payout against TransactPay's API.
+    const settlementIsTransactPay = this.config.get<string>('SETTLEMENT_PAYOUT_PROVIDER_KEY') === 'transactpay';
+    if (!succeeded && settlementIsTransactPay) {
+      const confirmed = await this.transactPayPayouts.confirmPayoutStatus(payment.id);
+      if (!confirmed) {
+        this.logger.warn(`TransactPay payout-failed webhook for ${withdrawalId} did not reconcile against TransactPay's own record — leaving ${payment.id} 'processing' for manual review`);
+        return;
+      }
+      if (confirmed.succeeded) {
+        this.logger.warn(`TransactPay webhook claimed payout ${withdrawalId} failed, but /payout/requery says it succeeded — trusting TransactPay's own record, not crediting back`);
+        succeeded = true;
+        failureReason = null;
+      } else {
+        failureReason = confirmed.failureReason;
+      }
     }
 
     if (succeeded) {
