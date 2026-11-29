@@ -348,4 +348,46 @@ export class EnoughPaymentsService {
         });
     }
   }
+
+  /**
+   * Admin-only diagnostic (see EnoughPaymentsController's admin route) —
+   * calls TransactPayPayoutProvider.createWithdrawal DIRECTLY, bypassing
+   * resolveAccount entirely (which goes through Paystack and was hitting
+   * its test-mode daily live-resolve cap) and the whole ledger/PIN/
+   * purpose-debit flow a real initiatePayment goes through. Built to
+   * answer one specific open question: does TransactPay's own
+   * /payout/initiate have the same "Invalid bank selected" problem
+   * /payout/name-enquiry did, independent of Paystack entirely, since
+   * createWithdrawal never touches Paystack.
+   *
+   * Injects TransactPayPayoutProvider directly (not the switchable
+   * SETTLEMENT_PAYOUT_PORT) so this always tests TransactPay specifically,
+   * regardless of what SETTLEMENT_PAYOUT_PROVIDER_KEY currently points at.
+   *
+   * Moves REAL money via TransactPay's live API the moment it's called —
+   * never call this with an amount or destination that hasn't been
+   * explicitly confirmed. Deliberately does NOT touch any EnoughAccount/
+   * EnoughPurpose balance or create an EnoughPaymentEvent row: this isn't
+   * a real user payment, so it stays outside the normal ledger entirely.
+   */
+  async transactPayPayoutDiagnostic(input: {
+    bankCode: string;
+    accountNumber: string;
+    accountName: string;
+    amountKobo: bigint;
+    email: string;
+  }): Promise<{ withdrawalId: string; status: string }> {
+    const reference = `diag_${Date.now()}_${Math.floor(Math.random() * 1e6)}`;
+    this.logger.warn(
+      `TransactPay payout diagnostic starting: ${input.amountKobo} kobo to ${input.accountName} (${input.accountNumber}, bank ${input.bankCode}), ref=${reference}`,
+    );
+    return this.transactPayPayouts.createWithdrawal({
+      bankCode: input.bankCode,
+      accountNumber: input.accountNumber,
+      accountName: input.accountName,
+      amountKobo: input.amountKobo,
+      reference,
+      email: input.email,
+    });
+  }
 }
