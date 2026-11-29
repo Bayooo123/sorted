@@ -67,4 +67,11 @@ export class EnoughController {
   migrateAllToPaga() {
     return this.accounts.migrateAllToPaga();
   }
+
+  /** Admin-only (x-admin-key) — see EnoughAccountsService.getProviderAudit's doc comment. */
+  @UseGuards(AdminGuard)
+  @Get('admin/provider-audit')
+  getProviderAudit() {
+    return this.accounts.getProviderAudit();
+  }
 }

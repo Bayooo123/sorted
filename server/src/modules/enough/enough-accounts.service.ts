@@ -3,7 +3,15 @@ import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../../prisma/prisma.service';
 import { NOTIFICATIONS_PORT, NotificationsPort } from '../reputation-notifications/notifications.interface';
-import { BACHS_CONNECT_ACCOUNT_PORT, BachsConnectAccountPort, EnoughAccountView, HistoryEntry, SubmitIdentityInput } from './enough.interface';
+import {
+  BACHS_CONNECT_ACCOUNT_PORT,
+  BachsConnectAccountPort,
+  EnoughAccountView,
+  HistoryEntry,
+  ProviderAuditResult,
+  ProviderAuditRow,
+  SubmitIdentityInput,
+} from './enough.interface';
 import { PagaConnectAccountProvider } from './providers/paga-connect-account.provider';
 import { SettlementSweepService } from './settlement-sweep.service';
 
@@ -457,5 +465,56 @@ export class EnoughAccountsService {
       }
     }
     return results;
+  }
+
+  /**
+   * Admin-only (see EnoughController's admin route) read report: which
+   * existing accounts have a working virtual account, under which
+   * provider/bank, and which are stuck (capabilityStatus active but no
+   * virtual account number ever came back) — built to see what a future
+   * bulk migration onto TransactPay would need to touch, before that
+   * migration tooling lands on this branch. Pure read against this
+   * module's own table; makes no provider API calls, so it works
+   * regardless of whether TRANSACTPAY_* is configured anywhere yet.
+   */
+  async getProviderAudit(): Promise<ProviderAuditResult> {
+    const accounts = await this.prisma.enoughAccount.findMany({
+      include: { user: true },
+      orderBy: { createdAt: 'asc' },
+    });
+
+    const byProvider: Record<string, number> = {};
+    let activeWithoutVirtualAccount = 0;
+    let withoutVirtualAccount = 0;
+
+    const rows: ProviderAuditRow[] = accounts.map((a) => {
+      byProvider[a.provider] = (byProvider[a.provider] ?? 0) + 1;
+      const hasVirtualAccount = a.capabilityStatus === 'active' && !!a.virtualAccountNumber;
+      if (!a.virtualAccountNumber) withoutVirtualAccount += 1;
+      if (a.capabilityStatus === 'active' && !a.virtualAccountNumber) activeWithoutVirtualAccount += 1;
+
+      return {
+        userId: a.userId,
+        email: a.user.email,
+        provider: a.provider,
+        capabilityStatus: a.capabilityStatus,
+        hasVirtualAccount,
+        virtualAccountNumber: a.virtualAccountNumber,
+        virtualAccountBankName: a.virtualAccountBankName,
+        virtualAccountBankCode: a.virtualAccountBankCode,
+        availableBalanceKobo: a.availableBalanceKobo.toString(),
+        createdAt: a.createdAt.toISOString(),
+      };
+    });
+
+    return {
+      summary: {
+        totalAccounts: accounts.length,
+        byProvider,
+        activeWithoutVirtualAccount,
+        withoutVirtualAccount,
+      },
+      accounts: rows,
+    };
   }
 }
