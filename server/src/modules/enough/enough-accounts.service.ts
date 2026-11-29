@@ -80,10 +80,16 @@ export class EnoughAccountsService {
     // deposits actually land on, read once here (not re-derived later —
     // switching ENOUGH_PROVIDER_KEY afterward must never silently change
     // which provider an EXISTING account's money is tracked against).
-    // Paga is the default (unset, or anything other than 'bachs'/'nomba')
-    // — see enough.module.ts's factories for why.
+    // TransactPay is the default (unset, or anything other than
+    // 'bachs'/'nomba'/'paga') as of the 2026-11-29 decision to replace
+    // Paga — see enough.module.ts's factories for why. Getting this wrong
+    // mis-tags the account for SettlementSweepService (which provider to
+    // sweep FROM) and for EnoughPaymentsService.handlePayoutWebhook's
+    // TransactPay-specific reconciliation (enoughAccount.provider ===
+    // 'transactpay'), so every explicit value must be listed here, not
+    // just defaulted past.
     const providerKey = this.config.get<string>('ENOUGH_PROVIDER_KEY');
-    const provider = providerKey === 'bachs' || providerKey === 'nomba' ? providerKey : 'paga';
+    const provider = providerKey === 'bachs' || providerKey === 'nomba' || providerKey === 'paga' ? providerKey : 'transactpay';
 
     const account = await this.prisma.enoughAccount.create({
       data: {

@@ -4,6 +4,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { BachsPayoutPort } from './enough.interface';
 import { BachsPayoutProvider } from './providers/bachs-payout.provider';
 import { NombaPayoutProvider } from './providers/nomba-payout.provider';
+import { PagaPayoutProvider } from './providers/paga-payout.provider';
 
 export interface SweepResult {
   amountKobo: string;
@@ -15,38 +16,40 @@ export interface SweepResult {
 /**
  * PLAN.md "Settlement sweep" — the piece that actually answers "the total
  * across the whole product is ₦300k but only ₦100k of it is sitting in
- * Paga, how do we send ₦200k": physically moves money collected on a
- * secondary provider (Bachs, or Nomba) over to the one designated settlement
- * provider (Paga) that EnoughPaymentsService.initiatePayment always pays
- * out through — see SETTLEMENT_PAYOUT_PORT's doc comment on why Paga, not
- * Nomba, is that destination.
+ * TransactPay, how do we send ₦200k": physically moves money collected on
+ * a secondary provider (Bachs, Nomba, or — as of the 2026-11-29 decision
+ * to replace Paga — Paga itself) over to the one designated settlement
+ * provider (TransactPay) that EnoughPaymentsService.initiatePayment always
+ * pays out through — see SETTLEMENT_PAYOUT_PORT's doc comment on why.
+ * SETTLEMENT_DESTINATION_ACCOUNT_NUMBER/BANK_CODE/ACCOUNT_NAME (below)
+ * must now point at TransactPay's own real bank account, not Paga's.
  *
  * Deliberately does NOT touch EnoughAccount.availableBalanceKobo anywhere
  * in this file. A sweep only changes WHERE the cash physically sits, not
  * who's entitled to it — that ledger is already correct the moment a
  * deposit webhook lands, regardless of which bank is holding the money.
  *
- * Loops over every SECONDARY provider directly (bachs, nomba — never
- * paga, which is the destination, not a source), injecting each
- * concrete payout-provider class directly rather than through the
+ * Loops over every SECONDARY provider directly (bachs, nomba, paga —
+ * never transactpay, which is the destination, not a source), injecting
+ * each concrete payout-provider class directly rather than through the
  * switchable BACHS_PAYOUT_PORT token — a sweep must always be able to
  * reach EVERY provider that might hold collected-but-unswept funds,
  * regardless of which one ENOUGH_PROVIDER_KEY currently points new
- * signups at. Nomba moved from "destination" to "source" here the
- * moment Paga became the fixed settlement rail — its own doc comment
- * (NombaPayoutProvider.pullToPlatform) about having no per-user
- * sub-ledger is still true either way; that's about Nomba's own
- * internal structure, not about whether it's the source or destination
- * of a sweep.
+ * signups at. Nomba and Paga both moved from "destination" to "source"
+ * here the moment TransactPay became the fixed settlement rail — Nomba's
+ * own doc comment (NombaPayoutProvider.pullToPlatform) and Paga's
+ * (PagaPayoutProvider.pullToPlatform) about having no per-user sub-ledger
+ * are still true either way; that's about each provider's own internal
+ * structure, not about whether it's the source or destination of a sweep.
  *
  * Two-step per secondary provider, mirroring exactly what a real user
  * payout already does against that provider (EnoughPaymentsService used
  * to call these same two methods directly before the settlement-port
  * split): pullToPlatform moves each account's own sub-ledger balance up
- * to that provider's PLATFORM balance (a no-op for Nomba, which has no
- * per-user sub-ledger — see its own doc comment); createWithdrawal then
- * moves the platform balance's aggregate total out to Paga's one
- * designated settlement account. If the second step fails after the
+ * to that provider's PLATFORM balance (a no-op for Nomba/Paga, which have
+ * no per-user sub-ledger — see their own doc comments); createWithdrawal
+ * then moves the platform balance's aggregate total out to TransactPay's
+ * one designated settlement account. If the second step fails after the
  * first succeeded, the money sits at the secondary provider's platform
  * level until the next sweep run retries the withdrawal — safe (no
  * double-pull risk, since a pulled sub-account's balance already reads
@@ -64,10 +67,12 @@ export class SettlementSweepService {
     private readonly config: ConfigService,
     bachs: BachsPayoutProvider,
     nomba: NombaPayoutProvider,
+    paga: PagaPayoutProvider,
   ) {
     this.secondaryProviders = [
       { key: 'bachs', port: bachs },
       { key: 'nomba', port: nomba },
+      { key: 'paga', port: paga },
     ];
   }
 
@@ -117,18 +122,18 @@ export class SettlementSweepService {
           email: notifyEmail,
         });
         await this.prisma.settlementSweep.create({
-          data: { fromProvider: key, toProvider: 'paga', amountKobo: totalPulled, accountsSwept, status: 'completed' },
+          data: { fromProvider: key, toProvider: 'transactpay', amountKobo: totalPulled, accountsSwept, status: 'completed' },
         });
-        this.logger.log(`Settlement sweep completed: ${totalPulled} kobo from ${accountsSwept} ${key} account(s) moved to Paga settlement account`);
+        this.logger.log(`Settlement sweep completed: ${totalPulled} kobo from ${accountsSwept} ${key} account(s) moved to TransactPay settlement account`);
         grandTotalPulled += totalPulled;
         grandAccountsSwept += accountsSwept;
       } catch (err) {
         const failureReason = err instanceof Error ? err.message : 'Sweep withdrawal failed';
         await this.prisma.settlementSweep.create({
-          data: { fromProvider: key, toProvider: 'paga', amountKobo: totalPulled, accountsSwept, status: 'failed', failureReason },
+          data: { fromProvider: key, toProvider: 'transactpay', amountKobo: totalPulled, accountsSwept, status: 'failed', failureReason },
         });
         this.logger.error(
-          `Settlement sweep: withdrawal to Paga settlement account failed after pulling ${totalPulled} kobo from ${accountsSwept} ${key} account(s): ${failureReason}`,
+          `Settlement sweep: withdrawal to TransactPay settlement account failed after pulling ${totalPulled} kobo from ${accountsSwept} ${key} account(s): ${failureReason}`,
         );
         grandTotalPulled += totalPulled;
         grandAccountsSwept += accountsSwept;
