@@ -31,6 +31,13 @@ import { BachsProvider } from './providers/bachs.provider';
       },
     },
   ],
-  exports: [PAYMENTS_PROVIDER],
+  // PaystackProvider exported directly (not just the switchable
+  // PAYMENTS_PROVIDER token) so other modules needing Paystack
+  // specifically — e.g. EnoughModule's TransactPayPayoutProvider, for
+  // bank-code/account-resolve lookups unrelated to which provider
+  // PAYMENTS_PROVIDER_KEY currently points Sorted's own core payouts at —
+  // can inject it without duplicating Paystack-calling code, honoring
+  // this file's own "only place permitted to call Paystack's API" rule.
+  exports: [PAYMENTS_PROVIDER, PaystackProvider],
 })
 export class PaymentsModule {}

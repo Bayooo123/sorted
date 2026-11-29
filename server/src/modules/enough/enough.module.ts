@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AuthModule } from '../../common/auth/auth.module';
 import { ReputationNotificationsModule } from '../reputation-notifications/reputation-notifications.module';
+import { PaymentsModule } from '../payments/payments.module';
 import { EnoughAccountsService } from './enough-accounts.service';
 import { EnoughPurposesService } from './enough-purposes.service';
 import { EnoughPlanService } from './enough-plan.service';
@@ -41,7 +42,7 @@ import {
  * module's services.
  */
 @Module({
-  imports: [AuthModule, ReputationNotificationsModule],
+  imports: [AuthModule, ReputationNotificationsModule, PaymentsModule],
   controllers: [
     EnoughController,
     EnoughPurposesController,

@@ -2,9 +2,9 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { BachsPayoutPort, BankOption, ResolvedAccount } from '../enough.interface';
 import { transactPayEncrypt } from './transactpay-rsa.util';
+import { PaystackProvider } from '../../payments/providers/paystack.provider';
 
 const TRANSACTPAY_BASE_URL_DEFAULT = 'https://payment-api-service.transactpay.ai';
-const PAYSTACK_BANK_LIST_URL = 'https://api.paystack.co/bank?country=nigeria';
 
 /**
  * PLAN.md "TransactPay integration" — Payouts API, confirmed against
@@ -18,19 +18,41 @@ const PAYSTACK_BANK_LIST_URL = 'https://api.paystack.co/bank?country=nigeria';
  * balance, the same balance Virtual Account Generation's deposits land
  * in, so there's nothing to pull up first.
  *
- * listBanks has NO confirmed TransactPay endpoint — the Payouts page's
- * NGN examples reference bank codes (e.g. "000033") inline but never
- * document a list-banks call the way Nomba/Paga each have one. Resolved
- * without guessing at a TransactPay URL: their own docs call bankCode a
- * "6 digit NIP Bank Code" — a NATIONALLY STANDARDIZED code (NIBSS),
- * confirmed not proprietary to TransactPay (unlike Paga's own opaque bank
- * UUIDs) — so this instead calls Paystack's public, unauthenticated List
- * Banks endpoint (https://api.paystack.co/bank?country=nigeria, confirmed
- * live with no API key needed 2026-11-29) purely as a NIP bank-code
- * reference lookup. No money is ever processed through Paystack. Codes
- * are left-zero-padded to 6 digits to match TransactPay's own documented
- * format exactly — confirmed against their own sample: "000033" is
- * United Bank For Africa's plain code "033" padded out.
+ * listBanks AND resolveAccount both go through PaystackProvider rather
+ * than TransactPay's own API, for two separate reasons:
+ *
+ * - listBanks: TransactPay's docs never document a list-banks endpoint
+ *   the way Nomba/Paga each have one, but their own docs call bankCode a
+ *   "6 digit NIP Bank Code" — a NATIONALLY STANDARDIZED code (NIBSS), not
+ *   proprietary to TransactPay (unlike Paga's own opaque bank UUIDs) — so
+ *   any reliable NIP bank-code source works, and PaystackProvider already
+ *   has one. Codes are left-zero-padded to 6 digits to match TransactPay's
+ *   documented format exactly — confirmed against their own sample:
+ *   "000033" is United Bank For Africa's plain code "033" padded out.
+ *   rawCodeByPadded (in the bank-list cache) keeps the original Paystack
+ *   code recoverable, since resolveAccount needs to hand Paystack back
+ *   its own native format, not the padded one.
+ *
+ * - resolveAccount: switched from TransactPay's own /payout/name-enquiry
+ *   after confirming LIVE (not sandbox) that it rejects every bank code
+ *   tried — a sentinel e-wallet code (OPay, "999992") AND a mainstream
+ *   NIBSS bank's real code (Access Bank, padded "000044") both got back
+ *   the identical `{"statusCode":"99","message":"RS:Invalid bank
+ *   selected"}`. The same error regardless of a completely different,
+ *   valid bank code points at a gate earlier in TransactPay's own
+ *   pipeline (payouts not fully activated for this merchant, most likely)
+ *   rather than a real per-bank validation failure — flagged for
+ *   TransactPay support, not something guessed around here. This does NOT
+ *   confirm /payout/initiate (createWithdrawal, below) will succeed even
+ *   once an account resolves correctly via Paystack — that's a SEPARATE
+ *   TransactPay call carrying the same bankCode, genuinely untested since
+ *   resolveAccount has never gotten far enough to reach it.
+ *
+ * PaystackProvider (src/modules/payments/providers/paystack.provider.ts)
+ * is the only place in this codebase permitted to call Paystack's API —
+ * see that file's own top comment — so this class never calls Paystack
+ * directly, only through it. No money is ever processed through
+ * Paystack via this path; it's a read-only bank-code/account-name lookup.
  *
  * Same unresolved webhook-signature gap as
  * TransactPayConnectAccountProvider — see its doc comment. Specifically
@@ -46,9 +68,12 @@ const PAYSTACK_BANK_LIST_URL = 'https://api.paystack.co/bank?country=nigeria';
 @Injectable()
 export class TransactPayPayoutProvider implements BachsPayoutPort {
   private readonly logger = new Logger(TransactPayPayoutProvider.name);
-  private cachedBanks: { banks: BankOption[]; fetchedAt: number } | null = null;
+  private cachedBanks: { banks: BankOption[]; rawCodeByPadded: Map<string, string>; fetchedAt: number } | null = null;
 
-  constructor(private readonly config: ConfigService) {}
+  constructor(
+    private readonly config: ConfigService,
+    private readonly paystack: PaystackProvider,
+  ) {}
 
   private credentials() {
     const baseUrl = (this.config.get<string>('TRANSACTPAY_API_BASE_URL') || TRANSACTPAY_BASE_URL_DEFAULT).replace(/\/+$/, '');
@@ -60,82 +85,79 @@ export class TransactPayPayoutProvider implements BachsPayoutPort {
   }
 
   /**
-   * See this class's doc comment — no TransactPay endpoint needed here,
-   * since the bankCode it wants is a standard NIP code. Pulled from
-   * Paystack's public bank-list endpoint (no API key, no money ever
-   * processed through Paystack), cached for an hour same as every other
-   * provider's listBanks in this codebase. Filters to NGN, transfer-
-   * capable entries only — this codebase's payouts are always NGN (see
-   * createWithdrawal's hardcoded creditCurrency/debitCurrency below) and
-   * a bank that can't receive NIP transfers is useless here regardless of
-   * its code being listed.
+   * Backs both listBanks and resolveAccount below with one shared cache —
+   * see listBanks' doc comment. Never returns null: falls back to the
+   * stale cache (or an empty map, if there's never been one) on a failed
+   * Paystack call, same "degrade, don't throw" pattern as every other
+   * provider's listBanks caching in this codebase.
    */
-  async listBanks(): Promise<BankOption[]> {
+  private async ensureBankCache(forceRefresh = false): Promise<{ banks: BankOption[]; rawCodeByPadded: Map<string, string> }> {
     const ONE_HOUR_MS = 60 * 60 * 1000;
-    if (this.cachedBanks && Date.now() - this.cachedBanks.fetchedAt < ONE_HOUR_MS) {
-      return this.cachedBanks.banks;
+    const existing = this.cachedBanks;
+    if (!forceRefresh && existing && Date.now() - existing.fetchedAt < ONE_HOUR_MS) {
+      return existing;
     }
-    let response: Response;
+    let paystackBanks: { name: string; code: string }[];
     try {
-      response = await fetch(PAYSTACK_BANK_LIST_URL);
+      paystackBanks = await this.paystack.listBanks();
     } catch (err) {
-      this.logger.warn(`Paystack bank-list request failed: ${err instanceof Error ? err.message : err}`);
-      return this.cachedBanks?.banks ?? [];
+      this.logger.warn(`Paystack bank-list lookup failed: ${err instanceof Error ? err.message : err}`);
+      return existing ?? { banks: [], rawCodeByPadded: new Map() };
     }
-    const json = (await response.json().catch(() => null)) as {
-      status?: boolean;
-      data?: { name?: string; code?: string; currency?: string; supports_transfer?: boolean }[];
-    } | null;
-    if (!response.ok || !json?.status || !json.data) {
-      this.logger.warn(`Paystack bank-list request failed: ${response.status} ${response.statusText}`);
-      return this.cachedBanks?.banks ?? [];
-    }
-    const banks: BankOption[] = json.data
-      .filter((b) => b.currency === 'NGN' && b.supports_transfer && b.code && b.name)
-      .map((b) => ({ name: b.name as string, code: (b.code as string).padStart(6, '0') }));
-    if (banks.length > 0) this.cachedBanks = { banks, fetchedAt: Date.now() };
-    return banks;
+    const rawCodeByPadded = new Map<string, string>();
+    const banks: BankOption[] = paystackBanks.map((b) => {
+      const padded = b.code.padStart(6, '0');
+      rawCodeByPadded.set(padded, b.code);
+      return { name: b.name, code: padded };
+    });
+    const fresh = { banks, rawCodeByPadded, fetchedAt: Date.now() };
+    this.cachedBanks = fresh;
+    return fresh;
   }
 
+  /**
+   * See this class's doc comment — goes through PaystackProvider.listBanks,
+   * never Paystack's API directly. Codes come back zero-padded to 6
+   * digits for TransactPay's own format; ensureBankCache's rawCodeByPadded
+   * keeps the original Paystack code so resolveAccount can hand it back in
+   * the form Paystack itself expects. Cached for an hour, same pattern as
+   * every other provider's listBanks in this codebase.
+   */
+  async listBanks(): Promise<BankOption[]> {
+    return (await this.ensureBankCache()).banks;
+  }
+
+  /**
+   * See this class's doc comment on why this goes through
+   * PaystackProvider.resolveAccount rather than TransactPay's own
+   * /payout/name-enquiry (confirmed broken live). bankCode arrives here
+   * in the TransactPay-padded 6-digit form this class itself handed out
+   * via listBanks — translated back to Paystack's own native code via
+   * ensureBankCache's map before calling Paystack, since Paystack doesn't
+   * recognize the padded form. Forces a fresh cache fetch if the mapping
+   * isn't found (e.g. it expired between listing banks and resolving
+   * one), rather than guessing at how to un-pad it.
+   */
   async resolveAccount(bankCode: string, accountNumber: string): Promise<ResolvedAccount> {
-    const creds = this.credentials();
-    if (!creds) throw new Error('TransactPay not configured (missing TRANSACTPAY_PUBLIC_KEY/TRANSACTPAY_SECRET_KEY/TRANSACTPAY_ENCRYPTION_KEY)');
-    const encrypted = transactPayEncrypt({ bankCode, accountNumber }, creds.encryptionKey);
-    let response: Response;
-    let rawText: string;
+    let { rawCodeByPadded } = await this.ensureBankCache();
+    let rawCode = rawCodeByPadded.get(bankCode);
+    if (!rawCode) {
+      ({ rawCodeByPadded } = await this.ensureBankCache(true));
+      rawCode = rawCodeByPadded.get(bankCode);
+    }
+    if (!rawCode) {
+      this.logger.warn(`No Paystack bank found for TransactPay-padded code ${bankCode} — passing it through as-is, which Paystack may not recognize.`);
+    }
     try {
-      response = await fetch(`${creds.baseUrl}/payout/name-enquiry`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'api-key': creds.publicKey, encryption: 'RSA' },
-        body: JSON.stringify(encrypted),
-      });
-      rawText = await response.text();
-    } catch (err) {
-      this.logger.warn(`TransactPay name-enquiry request failed before a response came back: ${err instanceof Error ? err.message : err}`);
-      throw new Error(`TransactPay name-enquiry request failed: ${err instanceof Error ? err.message : err}`);
-    }
-    const json = (() => {
-      try {
-        return JSON.parse(rawText) as { accountName?: string; accountNumber?: string; message?: string; data?: { accountName?: string; accountNumber?: string } };
-      } catch {
-        return null;
+      const resolved = await this.paystack.resolveAccount(rawCode ?? bankCode, accountNumber);
+      if (!resolved.accountName) {
+        throw new Error("Couldn't resolve that account — check the bank and account number.");
       }
-    })();
-    // Doc sample shows a flat response, but every other TransactPay
-    // endpoint wraps its payload in "data" — checking both rather than
-    // assuming the sample is exhaustive, now that this is logged either
-    // way if neither shape has what's needed.
-    const accountName = json?.accountName ?? json?.data?.accountName;
-    const resolvedAccountNumber = json?.accountNumber ?? json?.data?.accountNumber;
-    if (!response.ok || !accountName) {
-      this.logger.warn(
-        `TransactPay name-enquiry did not resolve bankCode=${bankCode} — HTTP ${response.status}, body: ${rawText.slice(0, 500)}`,
-      );
-      throw new Error(
-        json?.message ? `Couldn't resolve that account: ${json.message}` : "Couldn't resolve that account — check the bank and account number.",
-      );
+      return { accountName: resolved.accountName, accountNumber: resolved.accountNumber };
+    } catch (err) {
+      this.logger.warn(`Paystack account-resolve failed for bankCode=${bankCode} (raw ${rawCode ?? bankCode}): ${err instanceof Error ? err.message : err}`);
+      throw new Error("Couldn't resolve that account — check the bank and account number.");
     }
-    return { accountName, accountNumber: resolvedAccountNumber ?? accountNumber };
   }
 
   /** No-op — see this class's doc comment on why TransactPay needs no pull-to-platform step. */
