@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { ProxyAgent } from 'undici';
 import { BachsPayoutPort, BankOption, ResolvedAccount } from '../enough.interface';
 import { transactPayEncrypt } from './transactpay-rsa.util';
 import { PaystackProvider } from '../../payments/providers/paystack.provider';
@@ -64,6 +65,20 @@ const TRANSACTPAY_BASE_URL_DEFAULT = 'https://payment-api-service.transactpay.ai
  * confirmPayoutStatus below exists specifically so handlePayoutWebhook can
  * reconcile a claimed failure against TransactPay's own /payout/requery
  * record before crediting anything back — see that method's call site.
+ *
+ * TRANSACTPAY_PROXY_URL (optional): TransactPay's Payouts API only allows
+ * calls from an allowlisted IP ("Allowable IPs not found. Contact
+ * Support." — confirmed live, every /payout/initiate call, regardless of
+ * amount/bank/account), and they only support a single /32, never a
+ * domain or CIDR range. Vercel serverless functions have no single fixed
+ * outbound IP without the paid Static IP add-on, so instead this routes
+ * only the two Payouts calls below (createWithdrawal, confirmPayoutStatus)
+ * through an external forward proxy with a stable IP (e.g. a free-tier
+ * cloud VM) — that proxy's IP is what actually gets whitelisted with
+ * TransactPay, not anything Vercel assigns. Unset, both calls go out
+ * directly exactly as before. Virtual Account Generation
+ * (TransactPayConnectAccountProvider) is NOT gated by this allowlist
+ * (confirmed working live without it) and deliberately isn't proxied.
  */
 @Injectable()
 export class TransactPayPayoutProvider implements BachsPayoutPort {
@@ -82,6 +97,19 @@ export class TransactPayPayoutProvider implements BachsPayoutPort {
     const encryptionKey = this.config.get<string>('TRANSACTPAY_ENCRYPTION_KEY');
     if (!publicKey || !secretKey || !encryptionKey) return null;
     return { baseUrl, publicKey, secretKey, encryptionKey };
+  }
+
+  /**
+   * See this class's doc comment on TRANSACTPAY_PROXY_URL. Expected form:
+   * http://user:pass@host:port (Basic Auth baked into the URL — that's
+   * how the proxy itself tells our traffic apart from random abuse of its
+   * open port). Returns undefined (no dispatcher override, i.e. direct
+   * connection) when unset, so this is a no-op until the env var exists.
+   */
+  private proxyDispatcher(): ProxyAgent | undefined {
+    const proxyUrl = this.config.get<string>('TRANSACTPAY_PROXY_URL');
+    if (!proxyUrl) return undefined;
+    return new ProxyAgent(proxyUrl);
   }
 
   /**
@@ -200,7 +228,8 @@ export class TransactPayPayoutProvider implements BachsPayoutPort {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'api-key': creds.publicKey, encryption: 'RSA' },
         body: JSON.stringify(encrypted),
-      });
+        dispatcher: this.proxyDispatcher(),
+      } as RequestInit);
       rawText = await response.text();
     } catch (err) {
       this.logger.warn(`TransactPay payout/initiate request failed before a response came back: ${err instanceof Error ? err.message : err}`);
@@ -244,7 +273,8 @@ export class TransactPayPayoutProvider implements BachsPayoutPort {
       response = await fetch(`${creds.baseUrl}/payout/requery?clientReference=${encodeURIComponent(clientReference)}`, {
         method: 'GET',
         headers: { 'api-key': creds.secretKey },
-      });
+        dispatcher: this.proxyDispatcher(),
+      } as RequestInit);
     } catch (err) {
       this.logger.warn(`TransactPay payout/requery request failed: ${err instanceof Error ? err.message : err}`);
       return null;
