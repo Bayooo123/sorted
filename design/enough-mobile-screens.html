@@ -213,6 +213,48 @@ img{max-width:100%}
 .status-pill{display:inline-flex;align-items:center;gap:7px;background:var(--sun-pale);color:var(--amber);font-size:11.5px;font-weight:700;padding:7px 13px;border-radius:999px;align-self:flex-start}
 .status-pill i{width:7px;height:7px;border-radius:50%;background:var(--amber)}
 .pending-ring{width:72px;height:72px;border-radius:50%;background:var(--sun-pale);border:2px solid var(--sun-soft);display:flex;align-items:center;justify-content:center;color:var(--amber)}
+
+/* ---- Dark mode for the PRODUCT itself (not just this gallery's chrome) ----
+   Applied via [data-product-theme="dark"] on a .phone-shell, so a reader can
+   compare a light and dark render of the same screen side by side. --deep
+   flips from a dark brown (used as a background in light mode: bank-card,
+   profile-avatar) to a light tan (used as foreground: payee-avatar's text on
+   --sun-pale) — the two usages pull in opposite directions, so the handful of
+   spots that use --deep or --ink as a background keep an explicit override
+   below rather than inheriting the flipped variable. */
+[data-product-theme="dark"]{
+  --ink:#F5EEDF; --ground:#161109; --card:#211A10; --line:#3A2E1B;
+  --muted:#B8A789; --amber:#FFC23C;
+  --sun:#FFC23C; --sun-soft:#4A3814; --sun-pale:#2E2512;
+  --orange:#FF9D42; --ember:#FF6B47; --deep:#E3B98C;
+}
+[data-product-theme="dark"] .cta,
+[data-product-theme="dark"] .auth-tab.on,
+[data-product-theme="dark"] .level-tag{ color:#1B1610; }
+[data-product-theme="dark"] .bank-card{ background:#2E2214; }
+[data-product-theme="dark"] .profile-avatar{ background:#2E2214; color:#FFC23C; }
+[data-product-theme="dark"] .grant-card.deep{ background:#2E2214; }
+
+/* ---- A few small new components for Enough for Businesses ---- */
+.link-box{background:var(--card);border:1.5px dashed var(--sun-soft);border-radius:14px;padding:14px;margin-top:14px}
+.link-box .url{font-family:var(--body);font-size:12.5px;font-weight:600;color:var(--amber);word-break:break-all}
+.grant-card{border:1px solid var(--line);background:var(--card);border-radius:18px;padding:16px;margin-top:14px}
+.grant-card.deep{background:var(--deep);border-color:var(--deep)}
+.grant-card.deep,.grant-card.deep .g-label{color:#FBE8C8}
+.grant-card .g-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.grant-card .g-label{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:700}
+.grant-card b.g-name{font-family:var(--display);font-size:16px;display:block;margin-top:2px}
+.grant-card .g-amt{font-family:var(--display);font-size:20px;font-weight:800;margin-top:10px}
+.stat-grid{display:flex;gap:10px;margin-top:14px}
+.stat-box{flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+.stat-box b{font-family:var(--display);font-size:16px;display:block}
+.stat-box span{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.status-chip{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;padding:4px 10px;border-radius:999px;text-transform:uppercase;letter-spacing:.03em}
+.status-chip.pending{background:var(--sun-pale);color:var(--amber)}
+.status-chip.active{background:var(--sun-soft);color:var(--amber)}
+.status-chip.closed{background:var(--line);color:var(--muted)}
+.invite-badge{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:18px}
+.invite-badge .inst-mark{width:44px;height:44px;border-radius:12px;background:var(--deep);color:var(--sun-pale);display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:16px;flex:none}
 </style>
 
 <div class="page">
@@ -224,7 +266,7 @@ img{max-width:100%}
         <span>enough</span>
       </div>
       <h1>Mobile screens — individual, closed</h1>
-      <p class="lead">Registration first: sign up, verify identity (BVN), and the account number that verification actually produces — all before any planning starts. Then onboarding, daily use, every bottom-nav tab, and the full pay flow, gated correctly for an unverified account. Business is a deliberately separate pass.</p>
+      <p class="lead">Registration first: sign up, verify identity (BVN), and the account number that verification actually produces — all before any planning starts. Then onboarding, daily use, every bottom-nav tab, and the full pay flow, gated correctly for an unverified account. Business was a deliberately separate pass — it's below now, alongside dark mode for the product itself.</p>
     </div>
     <div class="legend">
       <span><i class="dot new"></i>New this pass</span>
@@ -742,4 +784,368 @@ img{max-width:100%}
     </div>
   </section>
 
+
+  <section class="group">
+    <div class="group-head"><h2>Dark mode</h2><span>Same screens, same component library — product tokens swap under a dark theme, not just this gallery's own chrome</span></div>
+    <div class="board">
+<div class="card">
+        <div class="card-head"><b>9 · Pay from a purpose</b><span class="badge new">New</span></div>
+        <div class="phone-shell" data-product-theme="dark"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="topbar" style="padding-bottom:4px">
+            <div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div>
+            <b style="font-family:var(--display);font-size:15px">Pay from a purpose</b>
+            <div style="width:36px"></div>
+          </div>
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-bottom:26px">
+            <p class="section-label">From</p>
+            <div class="chip-row">
+              <span class="chip picked">Food</span>
+              <span class="chip">Transport</span>
+              <span class="chip">Eating out</span>
+              <span class="chip">Free to spend</span>
+            </div>
+            <div class="kv-row"><span style="font-size:13px;color:var(--muted)">Paying from Food</span><b>₦52,300 available</b></div>
+            <div class="progress-track"><div class="progress-fill" style="width:77%"></div></div>
+
+            <p class="section-label">To</p>
+            <div class="input-line"><label>Account number</label><div class="val">0123456789</div></div>
+            <div class="input-line"><label>Bank</label><div class="val">GTBank</div></div>
+            <div class="resolve-row">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+              Shoprite Yaba Ltd — resolved automatically
+            </div>
+
+            <p class="section-label">Amount</p>
+            <div class="amount-display">₦8,500</div>
+            <p class="reassure">Comes out of Food only — Rent fund, Car savings and everything else stay untouched.</p>
+
+            <div class="spacer"></div>
+            <button class="cta">Review &amp; pay</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">Purpose balance shown up front, so it's clear this debits Food specifically, not the whole account.</p>
+      </div>
+<div class="card">
+        <div class="card-head"><b>14 · Plan (tab)</b><span class="badge new">New</span></div>
+        <div class="phone-shell" data-product-theme="dark"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="scr-pad" style="padding-top:20px">
+            <div class="kv-row" style="margin-top:0"><h2 class="scr-h1" style="font-size:22px;margin-top:0">Your plan</h2><span class="edit-pill">Change level</span></div>
+            <p class="scr-sub">Balanced · ₦450,000 a month · next payday 25 Nov</p>
+
+            <div style="margin-top:18px">
+              <div class="plan-row"><span class="dot" style="background:var(--sun)"></span><div class="meta"><b>Rent fund</b><span>25% · builds toward yearly rent</span></div><div class="amt">₦112,500</div></div>
+              <div class="plan-row"><span class="dot" style="background:var(--sun-soft)"></span><div class="meta"><b>Food and groceries</b><span>15%</span></div><div class="amt">₦67,500</div></div>
+              <div class="plan-row"><span class="dot" style="background:var(--orange)"></span><div class="meta"><b>Mum</b><span>10%</span></div><div class="amt">₦45,000</div></div>
+              <div class="plan-row"><span class="dot" style="background:var(--orange)"></span><div class="meta"><b>Transport</b><span>9%</span></div><div class="amt">₦40,500</div></div>
+              <div class="plan-row"><span class="dot" style="background:var(--ember)"></span><div class="meta"><b>Eating out</b><span>9%</span></div><div class="amt">₦38,400</div></div>
+              <div class="plan-row"><span class="dot" style="background:var(--deep)"></span><div class="meta"><b>Car savings</b><span>12% · locked until goal</span></div><div class="amt">₦54,000</div></div>
+            </div>
+          </div>
+          <div class="spacer"></div>
+          <div class="bottom-nav">
+            <div class="nav-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11l8-7 8 7v9H4z"/></svg>Home</div>
+            <div class="nav-item active"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3h10v18l-5-3-5 3z"/></svg>Plan</div>
+            <div class="nav-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3"/><path d="M2 20c0-3.3 3-6 7-6s7 2.7 7 6M16 11a3 3 0 1 0 0-6M22 20c0-2.6-2-4.8-5-5.6"/></svg>Payees</div>
+            <div class="nav-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>Profile</div>
+          </div>
+        </div></div></div>
+        <p class="card-caption">The ongoing, editable view — different from the one-time "Approve your plan" onboarding screen. Reached from the Plan tab.</p>
+      </div>
+<div class="card">
+        <div class="card-head"><b>15 · Payees (tab)</b><span class="badge new">New</span></div>
+        <div class="phone-shell" data-product-theme="dark"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="scr-pad" style="padding-top:20px">
+            <h2 class="scr-h1" style="font-size:22px">Payees</h2>
+            <p class="scr-sub">Saved accounts you pay often, from any purpose.</p>
+
+            <div style="margin-top:18px">
+              <div class="add-row"><div class="plus-circle">+</div>Add a payee</div>
+              <div class="payee-row"><div class="payee-avatar">SY</div><div class="meta"><b>Shoprite Yaba Ltd</b><span>GTBank · 0123456789</span></div><div class="last">Used 26 Oct</div></div>
+              <div class="payee-row"><div class="payee-avatar">MA</div><div class="meta"><b>Mum</b><span>Access Bank · 0199887766</span></div><div class="last">Used 26 Oct</div></div>
+              <div class="payee-row"><div class="payee-avatar">IK</div><div class="meta"><b>Ikoyi Estate Mgmt</b><span>Zenith Bank · 1029384756</span></div><div class="last">Used 2 Oct</div></div>
+              <div class="payee-row"><div class="payee-avatar">GY</div><div class="meta"><b>FitLife Gym</b><span>UBA · 2211003344</span></div><div class="last">Used 1 Oct</div></div>
+            </div>
+          </div>
+          <div class="spacer"></div>
+          <div class="bottom-nav">
+            <div class="nav-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11l8-7 8 7v9H4z"/></svg>Home</div>
+            <div class="nav-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3h10v18l-5-3-5 3z"/></svg>Plan</div>
+            <div class="nav-item active"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3"/><path d="M2 20c0-3.3 3-6 7-6s7 2.7 7 6M16 11a3 3 0 1 0 0-6M22 20c0-2.6-2-4.8-5-5.6"/></svg>Payees</div>
+            <div class="nav-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>Profile</div>
+          </div>
+        </div></div></div>
+        <p class="card-caption">Reusing payees already named in the pay-from-a-purpose screen — Shoprite Yaba and Mum both appear there.</p>
+      </div>
+<div class="card">
+        <div class="card-head"><b>16 · Profile (tab)</b><span class="badge new">New</span></div>
+        <div class="phone-shell" data-product-theme="dark"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="scr-pad" style="padding-top:20px">
+            <div class="profile-top">
+              <div class="profile-avatar">M</div>
+              <div><b>Michael Adeyemi</b><span>michael@gtlaw.ng</span></div>
+            </div>
+
+            <p class="section-label">Security</p>
+            <div class="settings-row"><div><div class="label">Freeze account</div><div class="sub">Instantly lock, from here, anytime</div></div><div class="toggle"><i></i></div></div>
+            <div class="settings-row"><div><div class="label">Instant alerts</div><div class="sub">Every deposit, payment and login</div></div><div class="toggle on"><i></i></div></div>
+            <div class="settings-row"><div><div class="label">Locked to this phone</div><div class="sub">New device needs full verification</div></div><div class="toggle on"><i></i></div></div>
+
+            <p class="section-label">Plan</p>
+            <div class="settings-row"><div class="label">Strictness level</div><span class="edit-pill">Balanced</span></div>
+            <div class="settings-row"><div class="label">Payday</div><span style="font-size:13px;color:var(--muted)">25th of each month</span></div>
+
+            <div class="logout-row">Log out</div>
+          </div>
+          <div class="spacer"></div>
+          <div class="bottom-nav">
+            <div class="nav-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11l8-7 8 7v9H4z"/></svg>Home</div>
+            <div class="nav-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3h10v18l-5-3-5 3z"/></svg>Plan</div>
+            <div class="nav-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3"/><path d="M2 20c0-3.3 3-6 7-6s7 2.7 7 6M16 11a3 3 0 1 0 0-6M22 20c0-2.6-2-4.8-5-5.6"/></svg>Payees</div>
+            <div class="nav-item active"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>Profile</div>
+          </div>
+        </div></div></div>
+        <p class="card-caption">Freeze/alerts/device-lock toggles lift straight from the landing page's Security section — same promises, now actual controls.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="group">
+    <div class="group-head"><h2>Enough for Businesses &mdash; granting institution</h2><span>Create a grant, deposit funds, share a signup link with the awardee</span></div>
+    <div class="board">
+
+      <div class="card">
+        <div class="card-head"><b>17 &middot; Create a grant</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="topbar"><div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div><b style="font-family:var(--display);font-size:15px">New grant</b><div style="width:36px"></div></div>
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-bottom:26px">
+            <p class="section-label" style="margin-top:4px">Awardee</p>
+            <div class="text-field"><label>Company or institution name</label><div class="box">Lagos Youth Tech Hub</div></div>
+            <div class="text-field"><label>Contact email</label><div class="box">grants@lythub.ng</div></div>
+
+            <p class="section-label">Grant amount</p>
+            <div class="amount-display" style="font-size:30px">&#8358;2,000,000</div>
+
+            <p class="section-label">Purpose &amp; pockets</p>
+            <div class="chip-row">
+              <span class="chip picked">Equipment</span>
+              <span class="chip picked">Staff stipend</span>
+              <span class="chip picked">Operations</span>
+              <span class="chip">+ Add pocket</span>
+            </div>
+            <p class="reassure">Pockets are locked to this purpose &mdash; the awardee can&rsquo;t move money between them or out to a free-spend pocket, unlike an individual plan.</p>
+
+            <div class="spacer"></div>
+            <button class="cta">Fund &amp; create grant</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">Mirrors an individual's plan-building mechanic, but pockets are grantor-defined and purpose-locked, not self-described.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><b>18 &middot; Grant created &mdash; share the link</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-top:40px;padding-bottom:26px">
+            <div class="success-ring" style="width:64px;height:64px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+            <h2 class="scr-h1" style="margin-top:20px">&#8358;2,000,000 ready for Lagos Youth Tech Hub</h2>
+            <p class="scr-sub">Funds are held by Enough until the awardee accepts. Nothing moves until they sign up through this link.</p>
+
+            <div class="link-box">
+              <div class="url">enough.app/grant/8f3a-91c2-lythub</div>
+              <div class="copy-btn" style="background:var(--sun-pale);color:var(--amber);margin-top:10px">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+                Copy link
+              </div>
+            </div>
+            <p class="footnote" style="text-align:left;margin-top:10px">Single-use and expires in 14 days if unclaimed &mdash; you can resend or revoke it anytime from the grant's page.</p>
+
+            <div class="spacer"></div>
+            <button class="cta">Share link</button>
+            <button class="cta-outline" style="margin-top:10px">Done for now</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">The link, not a direct deposit, is what onboards the awardee &mdash; answers "how does the company get access" from the brief.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><b>19 &middot; Grants dashboard</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="scr-pad" style="padding-top:20px">
+            <h2 class="scr-h1" style="font-size:22px">Your grants</h2>
+            <p class="scr-sub">Reforma Foundation</p>
+            <div class="stat-grid">
+              <div class="stat-box"><b>&#8358;6.4M</b><span>Deposited</span></div>
+              <div class="stat-box"><b>&#8358;2.1M</b><span>Disbursed</span></div>
+              <div class="stat-box"><b>&#8358;4.3M</b><span>Remaining</span></div>
+            </div>
+
+            <p class="section-label">Awardees</p>
+            <div class="grant-card">
+              <div class="g-top"><div><span class="g-label">Lagos Youth Tech Hub</span><b class="g-name">Devices &amp; training grant</b></div><span class="status-chip pending">Invited</span></div>
+              <div class="g-amt">&#8358;2,000,000</div>
+            </div>
+            <div class="grant-card">
+              <div class="g-top"><div><span class="g-label">Okada Riders Co-op</span><b class="g-name">Equipment grant</b></div><span class="status-chip active">Active</span></div>
+              <div class="g-amt">&#8358;3,000,000 &middot; &#8358;1.1M used</div>
+            </div>
+            <div class="grant-card">
+              <div class="g-top"><div><span class="g-label">Ikeja Trade School</span><b class="g-name">Operations grant</b></div><span class="status-chip closed">Closed</span></div>
+              <div class="g-amt">&#8358;1,400,000 &middot; fully disbursed</div>
+            </div>
+          </div>
+        </div></div></div>
+        <p class="card-caption">One institution, many awardees &mdash; each tracked separately so unused funds and spend are never blended across grants.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><b>20 &middot; Awardee spend, for the grantor</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="topbar"><div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div><b style="font-family:var(--display);font-size:15px">Okada Riders Co-op</b><div style="width:36px"></div></div>
+          <div class="scr-pad" style="padding-bottom:20px">
+            <div class="kv-row" style="margin-top:8px"><span style="font-size:13px;color:var(--muted)">Equipment grant</span><span class="status-chip active">Active</span></div>
+            <div class="amount-display" style="font-size:28px">&#8358;1,100,000 <span style="font-size:13px;color:var(--muted);font-weight:600">of &#8358;3,000,000 used</span></div>
+            <div class="progress-track"><div class="progress-fill" style="width:37%"></div></div>
+
+            <p class="section-label">Pockets</p>
+            <div class="plan-row"><span class="dot" style="background:var(--orange)"></span><div class="meta"><b>Helmets &amp; gear</b><span>Purpose-locked</span></div><div class="amt">&#8358;600,000</div></div>
+            <div class="plan-row"><span class="dot" style="background:var(--ember)"></span><div class="meta"><b>Bike repairs</b><span>Purpose-locked</span></div><div class="amt">&#8358;500,000</div></div>
+
+            <p class="section-label">Recent spend</p>
+            <div class="payee-row"><div class="payee-avatar">HG</div><div class="meta"><b>Helmet City Ltd</b><span>Helmets &amp; gear</span></div><div class="last">&#8358;240,000</div></div>
+            <div class="payee-row"><div class="payee-avatar">BS</div><div class="meta"><b>Bike Spares Depot</b><span>Bike repairs</span></div><div class="last">&#8358;180,000</div></div>
+          </div>
+        </div></div></div>
+        <p class="card-caption">Read-only to the grantor &mdash; the transparency a real grant needs without giving the funder spending control over the awardee's account.</p>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="group">
+    <div class="group-head"><h2>Enough for Businesses &mdash; the awardee</h2><span>What the company on the other end of the link actually sees</span></div>
+    <div class="board">
+
+      <div class="card">
+        <div class="card-head"><b>21 &middot; Opening the grant link</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-top:56px;padding-bottom:26px">
+            <div class="auth-logo"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="#FFC23C" stroke="#2B1B0E" stroke-width="1.6"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1" stroke="#2B1B0E" stroke-width="1.6" stroke-linecap="round"/></svg><span>enough</span></div>
+            <h2 class="scr-h1" style="margin-top:22px">Reforma Foundation has a grant for you</h2>
+            <p class="scr-sub">Lagos Youth Tech Hub has been invited to accept &#8358;2,000,000 for devices &amp; training.</p>
+
+            <div class="invite-badge">
+              <div class="inst-mark">RF</div>
+              <div><b style="font-size:13.5px;display:block">Reforma Foundation</b><span style="font-size:11.5px;color:var(--muted)">Verified grant-making institution</span></div>
+            </div>
+
+            <div class="spacer"></div>
+            <button class="cta">Accept &amp; create account</button>
+            <p class="footnote">This link is for Lagos Youth Tech Hub only and expires 20 Dec.</p>
+          </div>
+        </div></div></div>
+        <p class="card-caption">The link's landing page &mdash; confirms who's granting, how much, and for what, before any signup starts.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><b>22 &middot; Sign up as the awardee</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-top:40px;padding-bottom:26px">
+            <p class="status-pill" style="align-self:flex-start"><i></i>Accepting grant from Reforma Foundation</p>
+            <h2 class="scr-h1" style="margin-top:16px">Set up Lagos Youth Tech Hub's account</h2>
+            <p class="scr-sub">One admin signs up first. You can add teammates once the account is active.</p>
+
+            <div class="text-field"><label>Your full name</label><div class="box">Tolu Adewale</div></div>
+            <div class="text-field"><label>Registered company name</label><div class="box">Lagos Youth Tech Hub</div></div>
+            <div class="text-field"><label>CAC registration number</label><div class="box">RC 1928374</div></div>
+            <div class="text-field"><label>Work email</label><div class="box">tolu@lythub.ng</div></div>
+
+            <div class="spacer"></div>
+            <button class="cta">Continue to verification</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">Business verification needs a registered entity, not just a BVN &mdash; CAC number stands in for the individual flow's identity check.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><b>23 &middot; Your grant, in pockets</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="scr-pad" style="padding-top:20px">
+            <div class="kv-row" style="margin-top:0"><h2 class="scr-h1" style="font-size:22px;margin-top:0">Devices &amp; training grant</h2><span class="edit-pill">From Reforma Foundation</span></div>
+            <p class="scr-sub">&#8358;2,000,000 &middot; purpose-locked by the grantor</p>
+
+            <div style="margin-top:18px">
+              <div class="plan-row"><span class="dot" style="background:var(--sun)"></span><div class="meta"><b>Equipment</b><span>Locked to this purpose</span></div><div class="amt">&#8358;1,200,000</div></div>
+              <div class="plan-row"><span class="dot" style="background:var(--orange)"></span><div class="meta"><b>Staff stipend</b><span>Locked to this purpose</span></div><div class="amt">&#8358;500,000</div></div>
+              <div class="plan-row"><span class="dot" style="background:var(--deep)"></span><div class="meta"><b>Operations</b><span>Locked to this purpose</span></div><div class="amt">&#8358;300,000</div></div>
+            </div>
+            <p class="reassure">Unlike your own plan, pockets here can't be resized or moved between &mdash; Reforma Foundation set these at the amounts above.</p>
+          </div>
+          <div class="spacer"></div>
+          <div class="bottom-nav">
+            <div class="nav-item active"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11l8-7 8 7v9H4z"/></svg>Home</div>
+            <div class="nav-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3h10v18l-5-3-5 3z"/></svg>Grants</div>
+            <div class="nav-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3"/><path d="M2 20c0-3.3 3-6 7-6s7 2.7 7 6M16 11a3 3 0 1 0 0-6M22 20c0-2.6-2-4.8-5-5.6"/></svg>Payees</div>
+            <div class="nav-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>Team</div>
+          </div>
+        </div></div></div>
+        <p class="card-caption">Same pocket mechanic as an individual's plan, but the Plan tab becomes Grants, and Profile becomes Team (see edge cases).</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><b>24 &middot; Pay from a grant pocket</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="topbar" style="padding-bottom:4px"><div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div><b style="font-family:var(--display);font-size:15px">Pay from a pocket</b><div style="width:36px"></div></div>
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-bottom:26px">
+            <p class="section-label">From</p>
+            <div class="chip-row">
+              <span class="chip picked">Equipment</span>
+              <span class="chip">Staff stipend</span>
+              <span class="chip">Operations</span>
+            </div>
+            <div class="kv-row"><span style="font-size:13px;color:var(--muted)">Paying from Equipment</span><b>&#8358;1,200,000 available</b></div>
+
+            <p class="section-label">To</p>
+            <div class="input-line"><label>Account number</label><div class="val">0812233445</div></div>
+            <div class="input-line"><label>Bank</label><div class="val">Zenith Bank</div></div>
+            <div class="resolve-row"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>CompuPlus Nigeria Ltd &mdash; resolved automatically</div>
+
+            <p class="section-label">Amount</p>
+            <div class="amount-display">&#8358;450,000</div>
+            <p class="reassure">Comes out of Equipment only. Reforma Foundation will see this payment on their side.</p>
+
+            <div class="spacer"></div>
+            <button class="cta">Review &amp; pay</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">Identical mechanic to an individual's "Pay from a purpose" &mdash; the one new line is the grantor-visibility notice.</p>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="group">
+    <div class="group-head"><h2>Edge cases to resolve</h2><span>Before either flow ships &mdash; not screens, decisions</span></div>
+    <div class="board" style="display:block">
+      <div class="grant-card" style="max-width:920px">
+        <b class="g-name" style="font-size:15px">Individual</b>
+        <ul style="margin:10px 0 0;padding-left:20px;font-size:13px;line-height:1.7;color:var(--ink)">
+          <li><b>Dark mode persistence:</b> does it follow the OS setting by default (like this gallery's own chrome) with a manual override in Profile, or is it manual-only? Recommend OS-default + override, for consistency with how most banking apps behave.</li>
+          <li><b>Mid-session theme switch:</b> balances, charts and the sunrise/progress illustrations need both-theme art, not just recoloured CSS &mdash; the sunrise SVG on Screen 3 is hand-tuned to light colours and will need a dark equivalent, not just a token swap.</li>
+          <li><b>Status colours on dark:</b> the over-limit warning and success states use amber/orange at full saturation already &mdash; confirm they still read as "warning" vs "success" at a glance on a dark background, not just "two shades of orange."</li>
+        </ul>
+      </div>
+      <div class="grant-card" style="max-width:920px">
+        <b class="g-name" style="font-size:15px">Enough for Businesses</b>
+        <ul style="margin:10px 0 0;padding-left:20px;font-size:13px;line-height:1.7;color:var(--ink)">
+          <li><b>Link security:</b> the signup link must be single-use and time-limited (Screen 18 shows 14 days) &mdash; a permanent, guessable, or shareable-beyond-the-awardee link would let anyone claim the grant.</li>
+          <li><b>Existing Enough users:</b> if the awardee's admin already has a personal Enough account, does the grant attach to a new, separate business account, or can one login hold both? Recommend separate accounts (personal funds and grant funds should never commingle), linked only by the same login if convenient.</li>
+          <li><b>Team access:</b> a company is not one person &mdash; Screen 23 renames Profile to Team, implying multiple logins per awardee with some role model (who can pay vs who can only view). This needs its own invite-and-roles flow, not shown yet.</li>
+          <li><b>Pocket rigidity:</b> are grantor-set pockets ever editable after the fact (e.g. the grantor approves a re-allocation request), or permanently fixed for the grant's life? A pure "fixed forever" model may be too rigid for a multi-year grant.</li>
+          <li><b>Disbursement timing:</b> does the grantor fund the full amount upfront (as modelled here) or release it in tranches tied to milestones or reports? Tranches are common in real grant programmes and change Screen 17/19 materially.</li>
+          <li><b>Unused funds at grant end:</b> what happens to money left in a pocket when a grant closes or is revoked &mdash; returned to the grantor, or does the awardee keep it? Needs an explicit clawback or close-out flow.</li>
+          <li><b>Reporting obligations:</b> Screen 20 gives the grantor a live read-only view, but many real grants require a formal periodic report from the awardee (narrative, not just a transaction list) &mdash; may need a separate "submit a report" screen for the awardee.</li>
+          <li><b>Multiple grants, one awardee:</b> a company could hold grants from several institutions at once &mdash; confirm the Grants tab (Screen 23) scales to a list, not just one grant's pockets.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
 </div>
