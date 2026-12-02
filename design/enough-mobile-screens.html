@@ -255,6 +255,18 @@ img{max-width:100%}
 .status-chip.closed{background:var(--line);color:var(--muted)}
 .invite-badge{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:18px}
 .invite-badge .inst-mark{width:44px;height:44px;border-radius:12px;background:var(--deep);color:var(--sun-pale);display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:16px;flex:none}
+
+/* ---- A few small new components for the P0 trust/safety and system-state screens ---- */
+.pin-dots{display:flex;gap:16px;justify-content:center;margin-top:36px}
+.pin-dot{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--line);background:var(--card)}
+.pin-dot.on{background:var(--orange);border-color:var(--orange)}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:auto}
+.key{height:54px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:19px;font-weight:700}
+.key.ghost{background:transparent;border:none}
+.otp-row{display:flex;gap:9px;margin-top:16px}
+.otp-box{flex:1;height:50px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:18px;font-weight:700}
+.otp-box.on{border-color:var(--orange)}
+.countdown{font-family:var(--display);font-size:28px;font-weight:800;text-align:center;margin-top:18px;color:var(--ember)}
 </style>
 
 <div class="page">
@@ -1146,6 +1158,447 @@ img{max-width:100%}
           <li><b>Multiple grants, one awardee:</b> a company could hold grants from several institutions at once &mdash; confirm the Grants tab (Screen 23) scales to a list, not just one grant's pockets.</li>
         </ul>
       </div>
+    </div>
+  </section>
+
+  <section class="group">
+    <div class="group-head"><h2>P0 &mdash; Trust &amp; safety</h2><span>Individual &mdash; the security moments missing between Registration and Steady state</span></div>
+    <div class="board">
+
+      <div class="card">
+        <div class="card-head"><b>25 &middot; Set up your PIN</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-top:48px;padding-bottom:20px">
+            <h2 class="scr-h1" style="text-align:center">Set up your transaction PIN</h2>
+            <p class="scr-sub" style="text-align:center">You'll enter this 4-digit PIN every time you fund your plan or pay someone &mdash; keep it to yourself.</p>
+            <div class="pin-dots"><span class="pin-dot on"></span><span class="pin-dot on"></span><span class="pin-dot"></span><span class="pin-dot"></span></div>
+            <div class="keypad">
+              <div class="key">1</div><div class="key">2</div><div class="key">3</div>
+              <div class="key">4</div><div class="key">5</div><div class="key">6</div>
+              <div class="key">7</div><div class="key">8</div><div class="key">9</div>
+              <div class="key ghost"></div><div class="key">0</div><div class="key ghost">&#9003;</div>
+            </div>
+          </div>
+        </div></div></div>
+        <p class="card-caption">Shown once, right after the account is approved and before Home &mdash; Enough never lets money move without this PIN set.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><b>26 &middot; Reset your PIN</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="topbar"><div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div><div style="width:36px"></div></div>
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-bottom:26px">
+            <h2 class="scr-h1">Reset your PIN</h2>
+            <p class="scr-sub">We'll send a code to the number ending in &bull;&bull;&bull;456 to confirm it's you before you set a new one.</p>
+            <p class="section-label" style="margin-top:26px">Enter the code</p>
+            <div class="otp-row"><div class="otp-box on">4</div><div class="otp-box on">1</div><div class="otp-box"></div><div class="otp-box"></div><div class="otp-box"></div><div class="otp-box"></div></div>
+            <p class="footnote" style="text-align:left;margin-top:10px">Didn't get it? Resend in 0:42</p>
+            <div class="spacer"></div>
+            <button class="cta">Continue</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">Reached from the login screen's "Forgot PIN?" link &mdash; identity is reverified before a new PIN is ever accepted.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><b>27 &middot; Account temporarily locked</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;align-items:center;text-align:center;padding-top:76px;padding-bottom:26px">
+            <div class="success-ring" style="background:var(--ember);width:72px;height:72px">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 1 1 8 0v4"/></svg>
+            </div>
+            <h2 class="scr-h1" style="margin-top:22px">Your account is temporarily locked</h2>
+            <p class="scr-sub">Too many incorrect PIN attempts. For your security, you can try again shortly &mdash; or verify your identity to unlock now.</p>
+            <div class="countdown">14:32</div>
+            <div class="spacer"></div>
+            <button class="cta-outline">Verify identity to unlock now</button>
+            <p class="footnote">Need help? Contact support</p>
+          </div>
+        </div></div></div>
+        <p class="card-caption">The deliberately slow path after repeated failed PINs &mdash; buys time against a stolen device without locking the real owner out forever.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><b>28 &middot; We couldn't verify your identity</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="topbar"><div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div><div style="width:36px"></div></div>
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-bottom:26px">
+            <div class="warn-card">
+              <div class="w-icon" style="background:var(--ember)">!</div>
+              <h3>We couldn't verify your identity</h3>
+              <p>Your BVN details didn't match your ID photo. This usually happens for one of these reasons:</p>
+              <ul style="margin:10px 0 0;padding-left:18px;font-size:12px;line-height:1.6;color:var(--muted)">
+                <li>The ID photo was blurry or cropped</li>
+                <li>The name doesn't match your BVN record</li>
+                <li>The ID has expired</li>
+              </ul>
+            </div>
+            <div class="upload-row" style="margin-top:16px"><div class="cam-circle"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7l1.5-3h5L16 7"/><circle cx="12" cy="13.5" r="3.2"/></svg></div><div><b>Re-upload your ID</b><span>A clear photo, all corners visible</span></div></div>
+            <div class="spacer"></div>
+            <button class="cta">Try again</button>
+            <button class="cta-outline" style="margin-top:10px">Contact support</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">What Screen 2's verification actually fails into &mdash; funding and payments stay gated (Screen B) until this is resolved, not a silent retry.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><b>29 &middot; New sign-in detected</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-top:40px;padding-bottom:26px">
+            <div class="warn-card">
+              <div class="w-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/></svg></div>
+              <h3>New sign-in to your account</h3>
+              <p>Someone signed in from a new device. If this wasn't you, secure your account now.</p>
+            </div>
+            <div class="receipt" style="margin-top:16px">
+              <div class="receipt-row"><span>Device</span><span>Infinix Note 12</span></div>
+              <div class="receipt-row"><span>Location</span><span>Lagos, Nigeria</span></div>
+              <div class="receipt-row"><span>Time</span><span>Today, 2:41 PM</span></div>
+            </div>
+            <div class="spacer"></div>
+            <button class="cta">That was me</button>
+            <button class="cta-outline" style="margin-top:10px;border-color:var(--ember);color:var(--ember)">This wasn't me &mdash; secure my account</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">Fires as a push notification and lands here on tap &mdash; the "Locked to this phone" toggle in Profile (Screen 16) is what this enforces.</p>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="group">
+    <div class="group-head"><h2>P0 &mdash; Money movement</h2><span>Individual &mdash; what a payment or top-up looks like when it doesn't just work</span></div>
+    <div class="board">
+
+      <div class="card">
+        <div class="card-head"><b>30 &middot; Payment failed</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-top:10px;padding-bottom:26px">
+            <div class="success-wrap">
+              <div class="success-ring" style="background:var(--ember)"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></div>
+              <h2 class="scr-h1" style="margin-top:20px">Payment failed</h2>
+              <p class="scr-sub">&#8358;8,500 to Shoprite Yaba Ltd didn't go through.</p>
+              <div class="receipt">
+                <div class="receipt-row"><span>Reason</span><span>Insufficient funds in Food</span></div>
+                <div class="receipt-row"><span>Food available</span><span>&#8358;3,200</span></div>
+                <div class="receipt-row"><span>Amount needed</span><span>&#8358;8,500</span></div>
+              </div>
+            </div>
+            <div class="spacer"></div>
+            <button class="cta">Top up &amp; retry</button>
+            <button class="cta-outline" style="margin-top:10px">Pay from another pocket</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">The failure Screen 13's "over the usual limit" warning doesn't cover &mdash; a true decline, with the actual reason, not a generic error.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><b>31 &middot; Add a funding source</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="topbar"><div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div><b style="font-family:var(--display);font-size:15px">Add money</b><div style="width:36px"></div></div>
+          <div class="scr-pad" style="padding-bottom:26px">
+            <p class="scr-sub" style="margin-top:4px">Your dedicated account (Screen 13) always works. Add another way to fund your plan.</p>
+            <p class="section-label">Ways to add money</p>
+            <div class="settings-row">
+              <div style="display:flex;align-items:center;gap:12px"><div class="payee-avatar" style="background:var(--sun-pale)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--deep)" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></div><div><div class="label">Debit card</div><div class="sub">Instant, small fee applies</div></div></div>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>
+            </div>
+            <div class="settings-row">
+              <div style="display:flex;align-items:center;gap:12px"><div class="payee-avatar" style="background:var(--sun-pale)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--deep)" stroke-width="2"><path d="M3 10l9-6 9 6"/><path d="M5 10v9M19 10v9M9 10v9M15 10v9"/><path d="M3 21h18"/></svg></div><div><div class="label">Transfer from another bank</div><div class="sub">1&ndash;3 minutes</div></div></div>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>
+            </div>
+            <div class="settings-row" style="border-bottom:none">
+              <div style="display:flex;align-items:center;gap:12px"><div class="payee-avatar" style="background:var(--sun-pale)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--deep)" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></div><div><div class="label">Set up auto-save</div><div class="sub">A fixed amount, every payday</div></div></div>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>
+            </div>
+          </div>
+        </div></div></div>
+        <p class="card-caption">Screen 13 only shows the dedicated account; real usage needs faster, optional ways in too, each with its own trade-off stated upfront.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><b>32 &middot; Transaction detail</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="topbar"><div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div><b style="font-family:var(--display);font-size:15px">Transaction</b><div style="width:36px"></div></div>
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-bottom:26px">
+            <div class="receipt" style="margin-top:6px">
+              <div class="receipt-row"><span>From</span><span>Food</span></div>
+              <div class="receipt-row"><span>To</span><span>Shoprite Yaba Ltd</span></div>
+              <div class="receipt-row"><span>Bank</span><span>GTBank &middot; 0123456789</span></div>
+              <div class="receipt-div"></div>
+              <div class="receipt-row"><span>Amount</span><span>&#8358;8,500</span></div>
+              <div class="receipt-row"><span>Date</span><span>26 Oct, 2:14 PM</span></div>
+              <div class="receipt-row"><span>Reference</span><span>ENH-88213</span></div>
+            </div>
+            <div class="resolve-row" style="color:var(--muted)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Status: Completed</div>
+            <div class="spacer"></div>
+            <button class="cta-outline" style="border-color:var(--ember);color:var(--ember)">Don't recognize this? Report a problem</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">Tapping any plan-row or payee-row across the app should land here &mdash; the dispute path the receipt screen (14) doesn't carry forward to.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><b>33 &middot; You're offline</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;align-items:center;text-align:center;padding-top:90px;padding-bottom:26px">
+            <div class="pending-ring"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l18 18"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M5 13a9 9 0 0 1 3-2"/><path d="M19 13a9 9 0 0 0-3.3-2.2"/><circle cx="12" cy="19.5" r="1" fill="currentColor" stroke="none"/></svg></div>
+            <h2 class="scr-h1" style="margin-top:24px">You're offline</h2>
+            <p class="scr-sub">Showing your last saved balances. Reconnect to fund, pay, or see new transactions.</p>
+            <div class="status-pill" style="align-self:center;margin-top:18px"><i></i>Last updated 2 hours ago</div>
+            <div class="spacer"></div>
+            <button class="cta">Try again</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">Home (Screen 4/5) needs a defined stale-data state &mdash; never a blank screen or a frozen spinner when connectivity drops mid-session.</p>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="group">
+    <div class="group-head"><h2>P0 &mdash; Enough for Businesses, closing the gaps</h2><span>Every item named in "Edge cases to resolve" above, turned into an actual screen</span></div>
+    <div class="board">
+
+      <div class="card">
+        <div class="card-head"><b>34 &middot; Verify your business</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="topbar"><div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div><div style="width:36px"></div></div>
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-bottom:26px">
+            <h2 class="scr-h1">Verify Lagos Youth Tech Hub</h2>
+            <p class="scr-sub">We need to confirm this is a registered business before the grant can be accepted.</p>
+            <div class="upload-row"><div class="cam-circle"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3h7l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v4h4"/></svg></div><div><b>CAC certificate</b><span>Matches RC 1928374 from sign-up</span></div></div>
+            <div class="upload-row" style="margin-top:12px"><div class="cam-circle"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3h7l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v4h4"/></svg></div><div><b>Proof of address</b><span>A recent utility bill or bank statement</span></div></div>
+            <div class="trust-row"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l7 4v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V7z"/></svg>Verification usually completes within one business day &mdash; funds stay held until it clears.</div>
+            <div class="spacer"></div>
+            <button class="cta">Submit for verification</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">The business equivalent of Screen 2's BVN check &mdash; a CAC number alone (Screen 22) isn't verification, just a claim.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><b>35 &middot; Invite your team</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="topbar"><div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div><b style="font-family:var(--display);font-size:15px">Team</b><div style="width:36px"></div></div>
+          <div class="scr-pad" style="padding-bottom:20px">
+            <div class="text-field"><label>Email address</label><div class="box">finance@lythub.ng</div></div>
+            <p class="section-label">Can this person pay?</p>
+            <div class="chip-row"><span class="chip picked">Can pay</span><span class="chip">View only</span></div>
+            <button class="cta" style="margin-top:18px">Send invite</button>
+            <p class="section-label">Already on the team</p>
+            <div class="payee-row"><div class="payee-avatar">TA</div><div class="meta"><b>Tolu Adewale</b><span>Admin &middot; Can pay</span></div><span class="status-chip active">Active</span></div>
+            <div class="payee-row" style="border-bottom:none"><div class="payee-avatar">FN</div><div class="meta"><b>finance@lythub.ng</b><span>Invited &middot; View only</span></div><span class="status-chip pending">Pending</span></div>
+          </div>
+        </div></div></div>
+        <p class="card-caption">Exactly what Screen 23's renamed Team tab implies but doesn't show yet &mdash; roles decide who can move money versus who can only watch.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><b>36 &middot; Your grants</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="scr-pad" style="padding-top:20px">
+            <h2 class="scr-h1" style="font-size:22px">Your grants</h2>
+            <p class="scr-sub">Lagos Youth Tech Hub holds grants from more than one institution.</p>
+            <div class="grant-card">
+              <div class="g-top"><div><span class="g-label">Reforma Foundation</span><b class="g-name">Devices &amp; training grant</b></div><span class="status-chip active">Active</span></div>
+              <div class="g-amt">&#8358;2,000,000 &middot; &#8358;450,000 used</div>
+            </div>
+            <div class="grant-card">
+              <div class="g-top"><div><span class="g-label">TechRise Initiative</span><b class="g-name">Operations grant</b></div><span class="status-chip active">Active</span></div>
+              <div class="g-amt">&#8358;900,000 &middot; &#8358;120,000 used</div>
+            </div>
+          </div>
+          <div class="spacer"></div>
+          <div class="bottom-nav">
+            <div class="nav-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11l8-7 8 7v9H4z"/></svg>Home</div>
+            <div class="nav-item active"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3h10v18l-5-3-5 3z"/></svg>Grants</div>
+            <div class="nav-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3"/><path d="M2 20c0-3.3 3-6 7-6s7 2.7 7 6M16 11a3 3 0 1 0 0-6M22 20c0-2.6-2-4.8-5-5.6"/></svg>Payees</div>
+            <div class="nav-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>Team</div>
+          </div>
+        </div></div></div>
+        <p class="card-caption">What your own edge-case note called out directly: the Grants tab (Screen 23) needs to scale to a list the moment a second institution grants to the same company.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><b>37 &middot; Request a pocket change</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="topbar"><div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div><div style="width:36px"></div></div>
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-bottom:26px">
+            <h2 class="scr-h1">Request a pocket change</h2>
+            <p class="scr-sub">Ask Reforma Foundation to move funds between your locked pockets &mdash; nothing moves until they approve.</p>
+            <p class="section-label">From</p>
+            <div class="chip-row"><span class="chip picked">Equipment</span><span class="chip">Staff stipend</span><span class="chip">Operations</span></div>
+            <p class="section-label">To</p>
+            <div class="chip-row"><span class="chip">Equipment</span><span class="chip picked">Staff stipend</span><span class="chip">Operations</span></div>
+            <p class="section-label">Amount</p>
+            <div class="amount-display" style="font-size:28px">&#8358;200,000</div>
+            <div class="text-field"><label>Reason</label><div class="box" style="font-weight:400;line-height:1.4">Equipment came in under budget; staff need the stipend boost this quarter.</div></div>
+            <div class="spacer"></div>
+            <button class="cta">Send request to Reforma Foundation</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">The "pocket rigidity" edge case made concrete &mdash; a request, never a direct move, since pockets stay grantor-controlled.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><b>38 &middot; Approve a pocket change</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="topbar"><div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div><div style="width:36px"></div></div>
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-bottom:26px">
+            <p class="status-pill"><i></i>Pocket change requested</p>
+            <h2 class="scr-h1" style="margin-top:16px">Lagos Youth Tech Hub wants to move &#8358;200,000</h2>
+            <p class="scr-sub">From Equipment to Staff stipend. "Equipment came in under budget; staff need the stipend boost this quarter."</p>
+            <div class="warn-split" style="margin-top:18px">
+              <div><b>&#8358;1,000,000</b><span>Equipment after</span></div>
+              <div><b>&#8358;700,000</b><span>Stipend after</span></div>
+            </div>
+            <div class="spacer"></div>
+            <button class="cta">Approve</button>
+            <button class="cta-outline" style="margin-top:10px">Decline</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">The grantor side of Screen 37 &mdash; every reallocation needs an explicit yes, closing the "pocket rigidity" gap without making pockets freely editable.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><b>39 &middot; Set up a release schedule</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="topbar"><div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div><b style="font-family:var(--display);font-size:15px">Release in tranches</b><div style="width:36px"></div></div>
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-bottom:26px">
+            <p class="scr-sub" style="margin-top:4px">Split the &#8358;2,000,000 grant into releases tied to milestones, instead of funding it all upfront.</p>
+            <div class="plan-row"><span class="dot" style="background:var(--orange)"></span><div class="meta"><b>On signup</b><span>Released immediately</span></div><div class="amt">&#8358;800,000</div></div>
+            <div class="plan-row"><span class="dot" style="background:var(--sun-soft)"></span><div class="meta"><b>Midpoint report approved</b><span>Est. 3 months in</span></div><div class="amt">&#8358;700,000</div></div>
+            <div class="plan-row"><span class="dot" style="background:var(--line)"></span><div class="meta"><b>Final report approved</b><span>Est. 6 months in</span></div><div class="amt">&#8358;500,000</div></div>
+            <div class="add-row"><div class="plus-circle">+</div>Add a tranche</div>
+            <div class="spacer"></div>
+            <button class="cta">Save schedule</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">The alternative to Screen 17's lump-sum funding &mdash; your own note flags this as common in real grant programmes and material to how 17/19 behave.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><b>40 &middot; Submit your grant report</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="topbar"><div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div><div style="width:36px"></div></div>
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-bottom:26px">
+            <h2 class="scr-h1">Submit your quarterly report</h2>
+            <p class="scr-sub">Reforma Foundation requires a short report every quarter to keep this grant active.</p>
+            <div class="text-field"><label>What did the funds enable this quarter?</label><div class="box" style="font-weight:400;line-height:1.45">Purchased 12 laptops and ran a 3-week training cohort for 24 riders.</div></div>
+            <div class="upload-row" style="margin-top:14px"><div class="cam-circle"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7l1.5-3h5L16 7"/><circle cx="12" cy="13.5" r="3.2"/></svg></div><div><b>Attach photos or receipts</b><span>Up to 5 files</span></div></div>
+            <div class="spacer"></div>
+            <button class="cta">Submit report</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">The narrative report your own note says Screen 20's live transaction view can't substitute for &mdash; required to keep the grant active, not optional.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><b>41 &middot; Close out this grant</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="topbar"><div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div><div style="width:36px"></div></div>
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-bottom:26px">
+            <h2 class="scr-h1">Close out Ikeja Trade School's grant</h2>
+            <p class="scr-sub">The grant period has ended.</p>
+            <div class="stat-grid">
+              <div class="stat-box"><b>&#8358;1.4M</b><span>Deposited</span></div>
+              <div class="stat-box"><b>&#8358;1.26M</b><span>Disbursed</span></div>
+              <div class="stat-box"><b>&#8358;140K</b><span>Remaining</span></div>
+            </div>
+            <p class="section-label">What happens to the &#8358;140,000 left over?</p>
+            <div class="level-card picked"><div class="level-top"><b style="font-size:14px">Return to Reforma Foundation</b><span class="check-circle on"></span></div><div class="level-desc">Unused funds come back to you immediately.</div></div>
+            <div class="level-card"><div class="level-top"><b style="font-size:14px">Let Ikeja Trade School keep it</b><span class="check-circle"></span></div><div class="level-desc">Remaining balance stays in their account.</div></div>
+            <div class="spacer"></div>
+            <button class="cta">Close grant</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">The explicit clawback-or-keep decision your own note says this flow is missing &mdash; Screen 19 can show "Closed" but never said what happens to the balance.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><b>42 &middot; This link isn't valid anymore</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;align-items:center;text-align:center;padding-top:90px;padding-bottom:26px">
+            <div class="pending-ring"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 15l6-6"/><path d="M13 5l1.2-1.2a3.5 3.5 0 0 1 5 5L18 10M11 19l-1.2 1.2a3.5 3.5 0 0 1-5-5L6 14"/></svg></div>
+            <h2 class="scr-h1" style="margin-top:24px">This link isn't valid anymore</h2>
+            <p class="scr-sub">It's already been claimed, or the 14-day window has passed. Ask Reforma Foundation to send a new one.</p>
+            <div class="spacer"></div>
+            <button class="cta-outline">Contact Reforma Foundation</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">What Screen 21 fails into &mdash; the "link security" edge case needs an actual landing state, not a dead page, for an expired or already-claimed link.</p>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="group">
+    <div class="group-head"><h2>P0 &mdash; System states</h2><span>Shared by both flows &mdash; the moments every screen above silently assumes won't happen</span></div>
+    <div class="board">
+
+      <div class="card">
+        <div class="card-head"><b>43 &middot; Something went wrong</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;align-items:center;text-align:center;padding-top:90px;padding-bottom:26px">
+            <div class="pending-ring" style="color:var(--ember);border-color:var(--ember)"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3L2 20h20L12 3z"/><path d="M12 10v4"/><circle cx="12" cy="17.3" r=".8" fill="currentColor" stroke="none"/></svg></div>
+            <h2 class="scr-h1" style="margin-top:24px">Something went wrong</h2>
+            <p class="scr-sub">We hit a snag loading this. It's not you &mdash; try again in a moment.</p>
+            <div class="spacer"></div>
+            <button class="cta">Try again</button>
+            <button class="cta-outline" style="margin-top:10px">Back to Home</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">The fallback every screen in this gallery silently assumes won't happen &mdash; a named state, not a crash or a blank view.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><b>44 &middot; Update required</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;align-items:center;text-align:center;padding-top:90px;padding-bottom:26px">
+            <div class="pending-ring"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 16V8M8 12l4-4 4 4"/></svg></div>
+            <h2 class="scr-h1" style="margin-top:24px">Update Enough to continue</h2>
+            <p class="scr-sub">This version is no longer supported. Update from the App Store or Play Store to keep funding and paying.</p>
+            <div class="spacer"></div>
+            <button class="cta">Update now</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">A hard gate, not a dismissible banner &mdash; appropriate for a money app where an old client could mean a stale security rule.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><b>45 &middot; Your session has ended</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;align-items:center;text-align:center;padding-top:90px;padding-bottom:26px">
+            <div class="pending-ring"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 1 1 8 0v4"/></svg></div>
+            <h2 class="scr-h1" style="margin-top:24px">Your session has ended</h2>
+            <p class="scr-sub">For your security, you've been signed out after a period of inactivity.</p>
+            <div class="spacer"></div>
+            <button class="cta">Log in again</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">Pairs with the "Locked to this phone" promise in Profile (Screen 16) &mdash; inactivity timeout, not just device-change, needs a re-auth moment.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><b>46 &middot; Allow notifications</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-top:56px;padding-bottom:26px">
+            <div class="success-ring" style="background:var(--sun-pale)"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21a2 2 0 0 0 4 0"/></svg></div>
+            <h2 class="scr-h1" style="margin-top:22px">Stay on top of your money</h2>
+            <p class="scr-sub">Get notified the moment your salary lands, a payment goes through, or something needs your attention.</p>
+            <div class="trust-row"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l7 4v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V7z"/></svg>Instant alerts for every deposit and payment</div>
+            <div class="trust-row"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l7 4v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V7z"/></svg>A reminder a few days before payday</div>
+            <div class="trust-row"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l7 4v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V7z"/></svg>Never anything else &mdash; no marketing</div>
+            <div class="spacer"></div>
+            <button class="cta">Allow notifications</button>
+            <button class="cta-outline" style="margin-top:10px">Not now</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">The in-brand pre-prompt before the OS permission dialog &mdash; "Instant alerts" is already promised in Profile (Screen 16); this is where it's requested.</p>
+      </div>
+
     </div>
   </section>
 </div>
