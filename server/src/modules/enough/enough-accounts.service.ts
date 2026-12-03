@@ -310,6 +310,25 @@ export class EnoughAccountsService {
   }
 
   /**
+   * Admin-only recovery path for a TransactPay deposit whose webhook
+   * never arrived (confirmed live 2026-12-03: TransactPay had no webhook
+   * URL registered at all, so every funding event silently went
+   * nowhere until it was set to this deployment's /webhooks/transactpay).
+   * Exactly mirrors TransactPayWebhookController's own funding-event
+   * handling: re-fetches the authoritative record via confirmFunding
+   * before crediting anything (never trusts a bare sessionId on its own),
+   * then calls the same idempotent handleDeposit below — so running this
+   * twice for the same sessionId, or a late webhook later arriving for
+   * it anyway, cannot double-credit.
+   */
+  async reconcileTransactPayDeposit(sessionId: string): Promise<{ credited: boolean; amountKobo?: string }> {
+    const confirmed = await this.transactPay.confirmFunding(sessionId);
+    if (!confirmed) return { credited: false };
+    await this.handleDeposit(sessionId, confirmed.accountReference, confirmed.chargeId, confirmed.amountKobo);
+    return { credited: true, amountKobo: confirmed.amountKobo.toString() };
+  }
+
+  /**
    * collection.succeeded for a deposit (checkout_id null) — idempotent on
    * Bachs' own event id, same discipline as LedgerEntry.eventId. amountKobo
    * is the SETTLEMENT amount (after Bachs' processing fee), matching what

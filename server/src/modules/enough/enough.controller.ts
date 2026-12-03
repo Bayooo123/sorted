@@ -8,6 +8,7 @@ import { SubmitIdentityDto } from './dto/submit-identity.dto';
 import { SetTransactionPinDto } from './dto/set-transaction-pin.dto';
 import { UpdateDescriptionDto } from './dto/update-description.dto';
 import { MigrateToTransactPayByEmailDto } from './dto/migrate-to-transactpay-by-email.dto';
+import { ReconcileTransactPayDepositDto } from './dto/reconcile-transactpay-deposit.dto';
 
 /**
  * PLAN.md "Enough: Bachs Connect account per signup" — reuses Sorted's
@@ -108,5 +109,18 @@ export class EnoughController {
   @Get('admin/provider-audit')
   getProviderAudit() {
     return this.accounts.getProviderAudit();
+  }
+
+  /**
+   * Admin-only (x-admin-key) — see EnoughAccountsService.
+   * reconcileTransactPayDeposit's doc comment. sessionId is TransactPay's
+   * own session/transaction id for the deposit (visible on its
+   * Transactions dashboard), not anything Enough generates.
+   */
+  @ApiExcludeEndpoint()
+  @UseGuards(AdminGuard)
+  @Post('admin/transactpay-reconcile-deposit')
+  reconcileTransactPayDeposit(@Body() dto: ReconcileTransactPayDepositDto) {
+    return this.accounts.reconcileTransactPayDeposit(dto.sessionId);
   }
 }
