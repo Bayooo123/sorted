@@ -1,4 +1,5 @@
 import { Controller, Headers, HttpCode, Inject, Logger, Post, Req } from '@nestjs/common';
+import { ApiExcludeController } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { EnoughAccountsService } from './enough-accounts.service';
 import { BACHS_CONNECT_ACCOUNT_PORT, BachsConnectAccountPort } from './enough.interface';
@@ -17,6 +18,7 @@ interface RequestWithRawBody extends Request {
  * check has run, never rethrow as a non-2xx, so Bachs' retry schedule
  * never spins forever on an event we're deliberately ignoring.
  */
+@ApiExcludeController()
 @Controller('webhooks/bachs-connect')
 export class EnoughWebhookController {
   private readonly logger = new Logger(EnoughWebhookController.name);

@@ -1,5 +1,6 @@
 import { Controller, Get, Headers, Logger, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { ApiExcludeController } from '@nestjs/swagger';
 import { SettlementSweepService } from './settlement-sweep.service';
 
 /**
@@ -11,6 +12,7 @@ import { SettlementSweepService } from './settlement-sweep.service';
  * real money is not something to leave reachable by anyone who finds the
  * URL.
  */
+@ApiExcludeController()
 @Controller('cron')
 export class SettlementCronController {
   private readonly logger = new Logger(SettlementCronController.name);

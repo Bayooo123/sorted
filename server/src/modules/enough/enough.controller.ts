@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { ApiExcludeEndpoint, ApiTags } from '@nestjs/swagger';
 import { AuthenticatedUser, JwtAuthGuard } from '../../common/auth/jwt-auth.guard';
 import { AdminGuard } from '../../common/auth/admin.guard';
 import { CurrentUser } from '../../common/auth/current-user.decorator';
@@ -13,6 +14,7 @@ import { MigrateToTransactPayByEmailDto } from './dto/migrate-to-transactpay-by-
  * existing JwtAuthGuard/User, not a parallel auth system. See
  * EnoughAccountsService's doc comment for the full flow.
  */
+@ApiTags('Enough - Account')
 @Controller('enough/account')
 export class EnoughController {
   constructor(private readonly accounts: EnoughAccountsService) {}
@@ -56,6 +58,7 @@ export class EnoughController {
    * a manual, one-at-a-time admin action rather than anything automatic.
    * See EnoughAccountsService.migrateToPaga's doc comment.
    */
+  @ApiExcludeEndpoint()
   @UseGuards(AdminGuard)
   @Post('admin/:userId/migrate-to-paga')
   migrateToPaga(@Param('userId') userId: string) {
@@ -63,6 +66,7 @@ export class EnoughController {
   }
 
   /** Admin-only (x-admin-key) — see EnoughAccountsService.migrateAllToPaga's doc comment. */
+  @ApiExcludeEndpoint()
   @UseGuards(AdminGuard)
   @Post('admin/migrate-all-to-paga')
   migrateAllToPaga() {
@@ -70,6 +74,7 @@ export class EnoughController {
   }
 
   /** Admin-only (x-admin-key) — see EnoughAccountsService.migrateToTransactPay's doc comment. */
+  @ApiExcludeEndpoint()
   @UseGuards(AdminGuard)
   @Post('admin/:userId/migrate-to-transactpay')
   migrateToTransactPay(@Param('userId') userId: string) {
@@ -77,6 +82,7 @@ export class EnoughController {
   }
 
   /** Admin-only (x-admin-key) — see EnoughAccountsService.migrateAllToTransactPay's doc comment. */
+  @ApiExcludeEndpoint()
   @UseGuards(AdminGuard)
   @Post('admin/migrate-all-to-transactpay')
   migrateAllToTransactPay() {
@@ -89,6 +95,7 @@ export class EnoughController {
    * internal id isn't on hand. See EnoughAccountsService.
    * migrateToTransactPayByEmail's doc comment.
    */
+  @ApiExcludeEndpoint()
   @UseGuards(AdminGuard)
   @Post('admin/migrate-to-transactpay-by-email')
   migrateToTransactPayByEmail(@Body() dto: MigrateToTransactPayByEmailDto) {
@@ -96,6 +103,7 @@ export class EnoughController {
   }
 
   /** Admin-only (x-admin-key) — see EnoughAccountsService.getProviderAudit's doc comment. */
+  @ApiExcludeEndpoint()
   @UseGuards(AdminGuard)
   @Get('admin/provider-audit')
   getProviderAudit() {

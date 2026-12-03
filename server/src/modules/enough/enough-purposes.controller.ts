@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
 import { AuthenticatedUser, JwtAuthGuard } from '../../common/auth/jwt-auth.guard';
 import { CurrentUser } from '../../common/auth/current-user.decorator';
 import { EnoughPurposesService } from './enough-purposes.service';
@@ -8,6 +9,7 @@ import { ExtendScheduleDto } from './dto/extend-schedule.dto';
 import { UnlockTrancheDto } from './dto/unlock-tranche.dto';
 
 /** PLAN.md "Enough: landing spot + purposes" / "Enough: scheduled tranches" — see EnoughPurposesService's doc comment. */
+@ApiTags('Enough - Purposes')
 @Controller('enough/purposes')
 export class EnoughPurposesController {
   constructor(private readonly purposes: EnoughPurposesService) {}

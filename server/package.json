@@ -14,7 +14,8 @@
     "postinstall": "prisma generate",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
-    "prisma:seed": "ts-node prisma/seed.ts"
+    "prisma:seed": "ts-node prisma/seed.ts",
+    "build:docs": "nest build && node scripts/generate-openapi.js"
   },
   "prisma": {
     "seed": "ts-node prisma/seed.ts"
@@ -26,6 +27,7 @@
     "@nestjs/core": "^10.4.0",
     "@nestjs/jwt": "^10.2.0",
     "@nestjs/platform-express": "^10.4.0",
+    "@nestjs/swagger": "^8.1.1",
     "@prisma/client": "^5.19.0",
     "@vercel/functions": "^3.9.7",
     "bcryptjs": "^2.4.3",

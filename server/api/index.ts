@@ -6,6 +6,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import express from 'express';
 import { AppModule } from '../src/app.module';
 import { corsOrigins } from '../src/cors';
+import { setupApiDocs } from '../src/api-docs';
 
 /**
  * Vercel entry point. Vercel functions are short-lived — there's no
@@ -42,6 +43,7 @@ async function bootstrap(): Promise<void> {
       req.rawBody = buf;
     },
   });
+  setupApiDocs(app);
   await app.init();
 }
 

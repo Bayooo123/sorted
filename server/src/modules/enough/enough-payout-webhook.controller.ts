@@ -1,4 +1,5 @@
 import { Controller, Headers, HttpCode, Inject, Logger, Post, Req } from '@nestjs/common';
+import { ApiExcludeController } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { EnoughPaymentsService } from './enough-payments.service';
 import { BACHS_PAYOUT_PORT, BachsPayoutPort } from './enough.interface';
@@ -16,6 +17,7 @@ interface RequestWithRawBody extends Request {
  * Same non-negotiable as the other two: always 200 once the signature
  * check has run, never rethrow as a non-2xx.
  */
+@ApiExcludeController()
 @Controller('webhooks/bachs-payouts')
 export class EnoughPayoutWebhookController {
   private readonly logger = new Logger(EnoughPayoutWebhookController.name);

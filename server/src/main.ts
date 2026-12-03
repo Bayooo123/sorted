@@ -3,6 +3,7 @@ import { ValidationPipe } from '@nestjs/common';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
 import { corsOrigins } from './cors';
+import { setupApiDocs } from './api-docs';
 
 /**
  * Entry point for running the API as a normal long-running process (local
@@ -25,6 +26,7 @@ async function bootstrap() {
       req.rawBody = buf;
     },
   });
+  setupApiDocs(app);
   const port = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
   await app.listen(port);
 }

@@ -1,4 +1,5 @@
 import { Controller, HttpCode, Logger, Post, Req } from '@nestjs/common';
+import { ApiExcludeController } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { EnoughAccountsService } from './enough-accounts.service';
 import { EnoughPaymentsService } from './enough-payments.service';
@@ -37,6 +38,7 @@ interface RequestWithRawBody extends Request {
  * confirmFunding always returns null and every funding event is
  * logged-and-ignored.
  */
+@ApiExcludeController()
 @Controller('webhooks/transactpay')
 export class TransactPayWebhookController {
   private readonly logger = new Logger(TransactPayWebhookController.name);

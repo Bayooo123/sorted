@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { ApiExcludeEndpoint, ApiTags } from '@nestjs/swagger';
 import { IdentityService } from './identity.service';
 import { AuthenticatedUser, JwtAuthGuard } from '../../common/auth/jwt-auth.guard';
 import { AdminGuard } from '../../common/auth/admin.guard';
@@ -25,6 +26,7 @@ import { AdminAddServiceOfferingDto } from './dto/admin-add-service-offering.dto
  * interfaces" rule. Endpoints match PLAN.md's "Registration: account type"
  * section.
  */
+@ApiTags('Auth')
 @Controller()
 export class IdentityController {
   constructor(private readonly identity: IdentityService) {}
@@ -65,18 +67,21 @@ export class IdentityController {
   // already existed (EscrowService reads it internally), just never had
   // an HTTP route; the payout-details screen needs to show what's
   // already saved, not just write blind.
+  @ApiExcludeEndpoint()
   @UseGuards(JwtAuthGuard)
   @Get('me/payout-destination')
   getPayoutDestination(@CurrentUser() user: AuthenticatedUser) {
     return this.identity.getPayoutDestination(user.userId);
   }
 
+  @ApiExcludeEndpoint()
   @UseGuards(JwtAuthGuard)
   @Patch('me/payout-destination')
   setPayoutDestination(@CurrentUser() user: AuthenticatedUser, @Body() dto: PayoutDestinationDto) {
     return this.identity.setPayoutDestination(user.userId, dto);
   }
 
+  @ApiExcludeEndpoint()
   @UseGuards(JwtAuthGuard)
   @Post('me/role-profile')
   completeRoleProfile(@CurrentUser() user: AuthenticatedUser, @Body() dto: CompleteRoleProfileDto) {
@@ -89,12 +94,14 @@ export class IdentityController {
     return this.identity.updateAvatar(user.userId, dto);
   }
 
+  @ApiExcludeEndpoint()
   @UseGuards(JwtAuthGuard)
   @Post('me/kyc/apply')
   applyForKyc(@CurrentUser() user: AuthenticatedUser, @Body() dto: ApplyKycDto) {
     return this.identity.applyForKyc(user.userId, dto);
   }
 
+  @ApiExcludeEndpoint()
   @UseGuards(JwtAuthGuard)
   @Get('me/kyc')
   getMyKyc(@CurrentUser() user: AuthenticatedUser) {
@@ -102,12 +109,14 @@ export class IdentityController {
   }
 
   /** Public — matches GigsController's public browse. PLAN.md "Professional directory". */
+  @ApiExcludeEndpoint()
   @Get('professionals')
   listProfessionals(@Query() query: ListProfessionalsDto) {
     return this.identity.listProfessionalsBySubmarket(query.submarket);
   }
 
   /** Admin-only (x-admin-key) — dashboard.html "All users". */
+  @ApiExcludeEndpoint()
   @UseGuards(AdminGuard)
   @Get('admin/users')
   listAllUsers() {
@@ -115,12 +124,14 @@ export class IdentityController {
   }
 
   /** Admin-only (x-admin-key) — see AdminGuard's doc comment. No web UI in the main app on purpose; reviewed from a separate, unlinked admin page. */
+  @ApiExcludeEndpoint()
   @UseGuards(AdminGuard)
   @Get('admin/kyc/pending')
   listPendingKyc() {
     return this.identity.listPendingKycRequests();
   }
 
+  @ApiExcludeEndpoint()
   @UseGuards(AdminGuard)
   @Post('admin/kyc/:id/review')
   reviewKyc(@Param('id') id: string, @Body() dto: ReviewKycDto) {
@@ -128,12 +139,14 @@ export class IdentityController {
   }
 
   /** PLAN.md "Directory order-eligibility gate" — a directory-only dummy listing, no login. */
+  @ApiExcludeEndpoint()
   @UseGuards(AdminGuard)
   @Post('admin/professionals')
   adminCreateProfessional(@Body() dto: AdminCreateProfessionalDto) {
     return this.identity.adminCreateDummyProfessional(dto);
   }
 
+  @ApiExcludeEndpoint()
   @UseGuards(AdminGuard)
   @Patch('admin/users/:id/display-name')
   adminRenameUser(@Param('id') id: string, @Body() dto: AdminRenameUserDto) {
@@ -141,6 +154,7 @@ export class IdentityController {
   }
 
   /** Idempotent — adds (or re-enables) one submarket listing for an existing user, without touching their other categories. */
+  @ApiExcludeEndpoint()
   @UseGuards(AdminGuard)
   @Patch('admin/professionals/:userId/submarkets/:submarketKey/add')
   async adminAddServiceOffering(
@@ -153,6 +167,7 @@ export class IdentityController {
   }
 
   /** Removes only this one submarket listing — the account itself is untouched. */
+  @ApiExcludeEndpoint()
   @UseGuards(AdminGuard)
   @Patch('admin/professionals/:userId/submarkets/:submarketKey/remove')
   async adminRemoveServiceOffering(@Param('userId') userId: string, @Param('submarketKey') submarketKey: string) {
@@ -160,6 +175,7 @@ export class IdentityController {
     return { ok: true };
   }
 
+  @ApiExcludeEndpoint()
   @UseGuards(AdminGuard)
   @Patch('admin/professionals/:userId/submarkets/:submarketKey/accepting-orders')
   async adminSetAcceptingOrders(

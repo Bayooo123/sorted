@@ -1,5 +1,6 @@
 import { Controller, Headers, HttpCode, Logger, Post, Req } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { ApiExcludeController } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { EnoughAccountsService } from './enough-accounts.service';
 import { EnoughPaymentsService } from './enough-payments.service';
@@ -26,6 +27,7 @@ interface RequestWithRawBody extends Request {
  * NOMBA_WEBHOOK_SECRET configured, verifyNombaWebhookSignature always
  * returns invalid and every event is logged-and-ignored.
  */
+@ApiExcludeController()
 @Controller('webhooks/nomba')
 export class NombaWebhookController {
   private readonly logger = new Logger(NombaWebhookController.name);

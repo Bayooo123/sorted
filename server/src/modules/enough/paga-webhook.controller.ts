@@ -1,4 +1,5 @@
 import { Controller, Headers, HttpCode, Inject, Logger, Post, Req } from '@nestjs/common';
+import { ApiExcludeController } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { EnoughAccountsService } from './enough-accounts.service';
 import { BACHS_CONNECT_ACCOUNT_PORT, BachsConnectAccountPort } from './enough.interface';
@@ -40,6 +41,7 @@ interface RequestWithRawBody extends Request {
  * then every 5 minutes for 30 minutes) never spins forever on an event
  * we're deliberately ignoring.
  */
+@ApiExcludeController()
 @Controller('webhooks/paga')
 export class PagaWebhookController {
   private readonly logger = new Logger(PagaWebhookController.name);

@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
+import { ApiExcludeEndpoint, ApiTags } from '@nestjs/swagger';
 import { AuthenticatedUser, JwtAuthGuard } from '../../common/auth/jwt-auth.guard';
 import { AdminGuard } from '../../common/auth/admin.guard';
 import { CurrentUser } from '../../common/auth/current-user.decorator';
@@ -8,6 +9,7 @@ import { InitiatePaymentDto } from './dto/initiate-payment.dto';
 import { TransactPayPayoutDiagnosticDto } from './dto/transactpay-payout-diagnostic.dto';
 
 /** PLAN.md "Enough: Make Payment" — see EnoughPaymentsService's doc comment. */
+@ApiTags('Enough - Payments')
 @Controller('enough/payments')
 export class EnoughPaymentsController {
   constructor(private readonly payments: EnoughPaymentsService) {}
@@ -49,6 +51,7 @@ export class EnoughPaymentsController {
    * TransactPay's live payout API the moment it's called; never call with
    * an unconfirmed amount or destination.
    */
+  @ApiExcludeEndpoint()
   @UseGuards(AdminGuard)
   @Post('admin/transactpay-payout-diagnostic')
   transactPayPayoutDiagnostic(@Body() dto: TransactPayPayoutDiagnosticDto) {
