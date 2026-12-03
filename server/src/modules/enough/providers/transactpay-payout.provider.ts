@@ -66,19 +66,24 @@ const TRANSACTPAY_BASE_URL_DEFAULT = 'https://payment-api-service.transactpay.ai
  * reconcile a claimed failure against TransactPay's own /payout/requery
  * record before crediting anything back — see that method's call site.
  *
- * TRANSACTPAY_PROXY_URL (optional): TransactPay's Payouts API only allows
- * calls from an allowlisted IP ("Allowable IPs not found. Contact
- * Support." — confirmed live, every /payout/initiate call, regardless of
- * amount/bank/account), and they only support a single /32, never a
- * domain or CIDR range. Vercel serverless functions have no single fixed
- * outbound IP without the paid Static IP add-on, so instead this routes
- * only the two Payouts calls below (createWithdrawal, confirmPayoutStatus)
- * through an external forward proxy with a stable IP (e.g. a free-tier
- * cloud VM) — that proxy's IP is what actually gets whitelisted with
- * TransactPay, not anything Vercel assigns. Unset, both calls go out
- * directly exactly as before. Virtual Account Generation
- * (TransactPayConnectAccountProvider) is NOT gated by this allowlist
- * (confirmed working live without it) and deliberately isn't proxied.
+ * TRANSACTPAY_PROXY_URL (optional, falls back to FIXIE_URL): TransactPay's
+ * Payouts API only allows calls from an allowlisted IP ("Allowable IPs
+ * not found. Contact Support." — confirmed live, every /payout/initiate
+ * call, regardless of amount/bank/account), and they only support a
+ * single /32, never a domain or CIDR range. Vercel serverless functions
+ * have no single fixed outbound IP without the paid Static IP add-on, so
+ * instead this routes only the two Payouts calls below (createWithdrawal,
+ * confirmPayoutStatus) through an external forward proxy with a stable
+ * IP — that proxy's IP is what actually gets whitelisted with
+ * TransactPay, not anything Vercel assigns. Falling back to FIXIE_URL
+ * (set automatically by the Fixie add-on, whose static IP was whitelisted
+ * with TransactPay 2026-12-03) means no secret has to be duplicated
+ * across two env vars — TRANSACTPAY_PROXY_URL only needs setting
+ * explicitly to point this at a different proxy than Fixie. Unset (and no
+ * FIXIE_URL either), both calls go out directly exactly as before.
+ * Virtual Account Generation (TransactPayConnectAccountProvider) is NOT
+ * gated by this allowlist (confirmed working live without it) and
+ * deliberately isn't proxied.
  */
 @Injectable()
 export class TransactPayPayoutProvider implements BachsPayoutPort {
@@ -104,10 +109,11 @@ export class TransactPayPayoutProvider implements BachsPayoutPort {
    * http://user:pass@host:port (Basic Auth baked into the URL — that's
    * how the proxy itself tells our traffic apart from random abuse of its
    * open port). Returns undefined (no dispatcher override, i.e. direct
-   * connection) when unset, so this is a no-op until the env var exists.
+   * connection) when neither env var is set, so this is a no-op until
+   * one of them exists.
    */
   private proxyDispatcher(): ProxyAgent | undefined {
-    const proxyUrl = this.config.get<string>('TRANSACTPAY_PROXY_URL');
+    const proxyUrl = this.config.get<string>('TRANSACTPAY_PROXY_URL') ?? this.config.get<string>('FIXIE_URL');
     if (!proxyUrl) return undefined;
     return new ProxyAgent(proxyUrl);
   }
