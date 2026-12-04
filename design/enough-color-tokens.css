@@ -1,0 +1,63 @@
+/**
+ * Enough — product color tokens
+ * Extracted from design/enough-mobile-screens.html's <style> block.
+ *
+ * These are the PRODUCT tokens (the phone screens' own colors), not the
+ * design gallery's own page chrome (--page-*, --chip-*), which are left out
+ * here since they're specific to that review page, not the app.
+ *
+ * Light is the default; dark is applied in the source file via
+ * [data-product-theme="dark"] on a wrapping element. Apply the same idea in
+ * the mobile app: swap every value below for its dark counterpart under
+ * whatever your app's dark-mode condition is.
+ */
+
+:root {
+  --ink: #2B1B0E;
+  --ground: #FFF8EC;
+  --card: #FFFDF7;
+  --line: #F0E2C6;
+  --muted: #6B5843;
+  --amber: #9A5B00;
+  --sun: #FFC23C;
+  --sun-soft: #FFE3A3;
+  --sun-pale: #FFF1D1;
+  --orange: #F28C28;
+  --ember: #C2502A;
+  --deep: #8A3B1E;
+}
+
+/* Dark mode */
+[data-product-theme="dark"] {
+  --ink: #F5EEDF;
+  --ground: #161109;
+  --card: #211A10;
+  --line: #3A2E1B;
+  --muted: #B8A789;
+  --amber: #FFC23C;
+  --sun: #FFC23C;
+  --sun-soft: #4A3814;
+  --sun-pale: #2E2512;
+  --orange: #FF9D42;
+  --ember: #FF6B47;
+  --deep: #E3B98C;
+}
+
+/**
+ * Known exception — NOT a token, a per-component override:
+ *
+ * --deep flips meaning between themes: in light mode it's a dark brown used
+ * as a BACKGROUND (bank-card, profile-avatar); in dark mode it's redefined
+ * as a light tan so it still works as FOREGROUND text color elsewhere
+ * (payee-avatar's initials on --sun-pale). Three components use --deep (or
+ * --ink) as a background and would break if they just inherited the flipped
+ * dark-mode value, so the source file hardcodes their dark background
+ * instead of referencing the token:
+ *
+ *   .bank-card           -> dark bg: #2E2214
+ *   .profile-avatar      -> dark bg: #2E2214 (text stays --sun: #FFC23C)
+ *   .grant-card.deep     -> dark bg: #2E2214
+ *
+ * If you reuse --deep as a background anywhere in the mobile app, use
+ * #2E2214 directly in dark mode rather than the flipped --deep token value.
+ */
