@@ -21,7 +21,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/AuthResultResponseDto"
                 }
               }
             }
@@ -52,7 +52,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/AuthResultResponseDto"
                 }
               }
             }
@@ -79,7 +79,14 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponseDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -103,7 +110,14 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponseDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -121,7 +135,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/IdentityUserResponseDto"
                 }
               }
             }
@@ -152,7 +166,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/IdentityUserResponseDto"
                 }
               }
             }
@@ -183,7 +197,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/IdentityUserResponseDto"
                 }
               }
             }
@@ -214,7 +228,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/EnoughAccountViewResponseDto"
                 }
               }
             }
@@ -233,7 +247,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/EnoughAccountViewResponseDto"
                 }
               }
             }
@@ -260,7 +274,14 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponseDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -280,7 +301,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object"
+                    "$ref": "#/components/schemas/HistoryEntryResponseDto"
                   }
                 }
               }
@@ -308,7 +329,14 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponseDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -328,7 +356,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object"
+                    "$ref": "#/components/schemas/PurposeViewResponseDto"
                   }
                 }
               }
@@ -358,7 +386,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/PurposeViewResponseDto"
                 }
               }
             }
@@ -394,7 +422,14 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AllocateResultResponseDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -423,7 +458,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object"
+                    "$ref": "#/components/schemas/TrancheViewResponseDto"
                   }
                 }
               }
@@ -466,7 +501,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object"
+                    "$ref": "#/components/schemas/TrancheViewResponseDto"
                   }
                 }
               }
@@ -517,7 +552,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object"
+                    "$ref": "#/components/schemas/TrancheViewResponseDto"
                   }
                 }
               }
@@ -541,7 +576,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object"
+                    "$ref": "#/components/schemas/PlanPurposeResponseDto"
                   }
                 }
               }
@@ -575,7 +610,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object"
+                    "$ref": "#/components/schemas/PurposeViewResponseDto"
                   }
                 }
               }
@@ -599,7 +634,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object"
+                    "$ref": "#/components/schemas/BankOptionResponseDto"
                   }
                 }
               }
@@ -631,7 +666,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/ResolvedAccountResponseDto"
                 }
               }
             }
@@ -654,7 +689,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object"
+                    "$ref": "#/components/schemas/PaymentEventViewResponseDto"
                   }
                 }
               }
@@ -684,7 +719,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/PaymentEventViewResponseDto"
                 }
               }
             }
@@ -785,6 +820,163 @@
           "password"
         ]
       },
+      "BusinessProfileResponseDto": {
+        "type": "object",
+        "properties": {
+          "companyRegistrationNumber": {
+            "type": "string"
+          },
+          "directorNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "businessEmail": {
+            "type": "string"
+          },
+          "businessPhone": {
+            "type": "string"
+          },
+          "businessAddress": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "companyRegistrationNumber",
+          "directorNames",
+          "businessEmail",
+          "businessPhone",
+          "businessAddress",
+          "updatedAt"
+        ]
+      },
+      "IdentityUserResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "displayName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Public-facing name shown in the professional directory"
+          },
+          "state": {
+            "type": "string",
+            "nullable": true
+          },
+          "avatarBase64": {
+            "type": "string",
+            "nullable": true,
+            "description": "Data URI, e.g. \"data:image/jpeg;base64,...\""
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "client",
+                "professional"
+              ]
+            }
+          },
+          "kycStatus": {
+            "type": "string",
+            "enum": [
+              "unverified",
+              "pending",
+              "verified",
+              "rejected"
+            ]
+          },
+          "accountType": {
+            "type": "string",
+            "enum": [
+              "individual",
+              "business"
+            ]
+          },
+          "businessProfile": {
+            "nullable": true,
+            "description": "Present only when accountType is 'business'",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BusinessProfileResponseDto"
+              }
+            ]
+          },
+          "serviceOfferingSubmarketIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "seekingCategorySubmarketIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "professionalAddressText": {
+            "type": "string",
+            "nullable": true
+          },
+          "professionalAddressPostcode": {
+            "type": "string",
+            "nullable": true,
+            "description": "NIPOST National Digital Postcode, e.g. \"LA-11-W06-TC-10\""
+          }
+        },
+        "required": [
+          "id",
+          "phone",
+          "email",
+          "name",
+          "displayName",
+          "state",
+          "avatarBase64",
+          "roles",
+          "kycStatus",
+          "accountType",
+          "businessProfile",
+          "serviceOfferingSubmarketIds",
+          "seekingCategorySubmarketIds",
+          "professionalAddressText",
+          "professionalAddressPostcode"
+        ]
+      },
+      "AuthResultResponseDto": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "user": {
+            "$ref": "#/components/schemas/IdentityUserResponseDto"
+          }
+        },
+        "required": [
+          "accessToken",
+          "user"
+        ]
+      },
       "LoginDto": {
         "type": "object",
         "properties": {
@@ -814,6 +1006,17 @@
         },
         "required": [
           "identifier"
+        ]
+      },
+      "MessageResponseDto": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
         ]
       },
       "ResetPasswordDto": {
@@ -909,6 +1112,67 @@
           "bvn"
         ]
       },
+      "EnoughAccountViewResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "unrequested",
+              "restricted",
+              "pending",
+              "active",
+              "unsupported"
+            ]
+          },
+          "statusDetail": {
+            "type": "string",
+            "nullable": true,
+            "description": "Human-readable reason when not active — null once active."
+          },
+          "accountName": {
+            "type": "string",
+            "nullable": true,
+            "description": "The name senders see in their banking app — null until the account exists."
+          },
+          "virtualAccountNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "bankName": {
+            "type": "string",
+            "nullable": true
+          },
+          "bankCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "availableBalanceKobo": {
+            "type": "string",
+            "description": "Running total of confirmed deposits, in kobo — not a full ledger."
+          },
+          "hasTransactionPin": {
+            "type": "boolean",
+            "description": "Whether a transaction PIN has been set — never the PIN or its hash."
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "description": "Free-text \"describe yourself\" — null until saved."
+          }
+        },
+        "required": [
+          "status",
+          "statusDetail",
+          "accountName",
+          "virtualAccountNumber",
+          "bankName",
+          "bankCode",
+          "availableBalanceKobo",
+          "hasTransactionPin",
+          "description"
+        ]
+      },
       "SetTransactionPinDto": {
         "type": "object",
         "properties": {
@@ -925,6 +1189,65 @@
           "pin"
         ]
       },
+      "OkResponseDto": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "number",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "ok"
+        ]
+      },
+      "HistoryEntryResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "deposit",
+              "allocation",
+              "payment"
+            ]
+          },
+          "amountKobo": {
+            "type": "string"
+          },
+          "occurredAt": {
+            "type": "string"
+          },
+          "purposeName": {
+            "type": "string",
+            "description": "Only set for type 'allocation' — which purpose the money was pushed into."
+          },
+          "paymentStatus": {
+            "type": "string",
+            "enum": [
+              "processing",
+              "completed",
+              "failed"
+            ],
+            "description": "Only set for type 'payment'."
+          },
+          "recipientAccountName": {
+            "type": "string",
+            "description": "Only set for type 'payment'."
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "amountKobo",
+          "occurredAt"
+        ]
+      },
       "UpdateDescriptionDto": {
         "type": "object",
         "properties": {
@@ -936,6 +1259,36 @@
         },
         "required": [
           "description"
+        ]
+      },
+      "PurposeViewResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "balanceKobo": {
+            "type": "string"
+          },
+          "targetPercent": {
+            "type": "number",
+            "nullable": true,
+            "description": "Suggested share of income, 1-100, from an applied plan — null for a hand-created purpose."
+          },
+          "lockedKobo": {
+            "type": "string",
+            "description": "Sum of this purpose's not-yet-released tranches — informational only."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "balanceKobo",
+          "targetPercent",
+          "lockedKobo"
         ]
       },
       "CreatePurposeDto": {
@@ -985,6 +1338,48 @@
           "amountKobo"
         ]
       },
+      "AllocateResultResponseDto": {
+        "type": "object",
+        "properties": {
+          "purpose": {
+            "$ref": "#/components/schemas/PurposeViewResponseDto"
+          },
+          "availableBalanceKobo": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "purpose",
+          "availableBalanceKobo"
+        ]
+      },
+      "TrancheViewResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "amountKobo": {
+            "type": "string"
+          },
+          "releaseAt": {
+            "type": "string"
+          },
+          "released": {
+            "type": "boolean"
+          },
+          "releasedEarly": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "amountKobo",
+          "releaseAt",
+          "released",
+          "releasedEarly"
+        ]
+      },
       "ExtendScheduleDto": {
         "type": "object",
         "properties": {
@@ -1008,6 +1403,21 @@
         },
         "required": [
           "pin"
+        ]
+      },
+      "PlanPurposeResponseDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "targetPercent": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "targetPercent"
         ]
       },
       "PlanPurposeDto": {
@@ -1045,6 +1455,21 @@
           "purposes"
         ]
       },
+      "BankOptionResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ]
+      },
       "ResolveAccountDto": {
         "type": "object",
         "properties": {
@@ -1062,6 +1487,72 @@
         "required": [
           "bankCode",
           "accountNumber"
+        ]
+      },
+      "ResolvedAccountResponseDto": {
+        "type": "object",
+        "properties": {
+          "accountName": {
+            "type": "string",
+            "description": "Resolved server-side, never trusted from the client — shown back for confirmation before send."
+          },
+          "accountNumber": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "accountName",
+          "accountNumber"
+        ]
+      },
+      "PaymentEventViewResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "amountKobo": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "processing",
+              "completed",
+              "failed"
+            ]
+          },
+          "failureReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "recipientBankName": {
+            "type": "string",
+            "nullable": true
+          },
+          "recipientBankCode": {
+            "type": "string"
+          },
+          "recipientAccountNumber": {
+            "type": "string"
+          },
+          "recipientAccountName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "amountKobo",
+          "status",
+          "failureReason",
+          "recipientBankName",
+          "recipientBankCode",
+          "recipientAccountNumber",
+          "recipientAccountName",
+          "createdAt"
         ]
       },
       "PaymentSourceDto": {

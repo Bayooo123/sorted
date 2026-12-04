@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
-import { ApiExcludeEndpoint, ApiTags } from '@nestjs/swagger';
+import { ApiCreatedResponse, ApiExcludeEndpoint, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { AuthenticatedUser, JwtAuthGuard } from '../../common/auth/jwt-auth.guard';
 import { AdminGuard } from '../../common/auth/admin.guard';
 import { CurrentUser } from '../../common/auth/current-user.decorator';
@@ -9,6 +9,9 @@ import { SetTransactionPinDto } from './dto/set-transaction-pin.dto';
 import { UpdateDescriptionDto } from './dto/update-description.dto';
 import { MigrateToTransactPayByEmailDto } from './dto/migrate-to-transactpay-by-email.dto';
 import { ReconcileTransactPayDepositDto } from './dto/reconcile-transactpay-deposit.dto';
+import { EnoughAccountViewResponseDto } from './dto/enough-account-view.response.dto';
+import { HistoryEntryResponseDto } from './dto/history-entry.response.dto';
+import { OkResponseDto } from './dto/ok.response.dto';
 
 /**
  * PLAN.md "Enough: Bachs Connect account per signup" — reuses Sorted's
@@ -20,34 +23,39 @@ import { ReconcileTransactPayDepositDto } from './dto/reconcile-transactpay-depo
 export class EnoughController {
   constructor(private readonly accounts: EnoughAccountsService) {}
 
+  @ApiCreatedResponse({ type: EnoughAccountViewResponseDto })
   @UseGuards(JwtAuthGuard)
   @Post()
-  submitIdentity(@CurrentUser() user: AuthenticatedUser, @Body() dto: SubmitIdentityDto) {
+  submitIdentity(@CurrentUser() user: AuthenticatedUser, @Body() dto: SubmitIdentityDto): Promise<EnoughAccountViewResponseDto> {
     return this.accounts.submitIdentity(user.userId, dto);
   }
 
+  @ApiOkResponse({ type: EnoughAccountViewResponseDto })
   @UseGuards(JwtAuthGuard)
   @Get()
-  getAccount(@CurrentUser() user: AuthenticatedUser) {
+  getAccount(@CurrentUser() user: AuthenticatedUser): Promise<EnoughAccountViewResponseDto> {
     return this.accounts.getAccountView(user.userId);
   }
 
+  @ApiOkResponse({ type: OkResponseDto })
   @UseGuards(JwtAuthGuard)
   @Patch('pin')
-  async setPin(@CurrentUser() user: AuthenticatedUser, @Body() dto: SetTransactionPinDto) {
+  async setPin(@CurrentUser() user: AuthenticatedUser, @Body() dto: SetTransactionPinDto): Promise<OkResponseDto> {
     await this.accounts.setTransactionPin(user.userId, dto.pin, dto.currentPin);
     return { ok: true };
   }
 
+  @ApiOkResponse({ type: HistoryEntryResponseDto, isArray: true })
   @UseGuards(JwtAuthGuard)
   @Get('history')
-  getHistory(@CurrentUser() user: AuthenticatedUser) {
+  getHistory(@CurrentUser() user: AuthenticatedUser): Promise<HistoryEntryResponseDto[]> {
     return this.accounts.getHistory(user.userId);
   }
 
+  @ApiOkResponse({ type: OkResponseDto })
   @UseGuards(JwtAuthGuard)
   @Patch('description')
-  async updateDescription(@CurrentUser() user: AuthenticatedUser, @Body() dto: UpdateDescriptionDto) {
+  async updateDescription(@CurrentUser() user: AuthenticatedUser, @Body() dto: UpdateDescriptionDto): Promise<OkResponseDto> {
     await this.accounts.updateDescription(user.userId, dto.description);
     return { ok: true };
   }

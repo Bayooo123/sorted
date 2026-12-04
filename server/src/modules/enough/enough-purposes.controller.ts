@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { AuthenticatedUser, JwtAuthGuard } from '../../common/auth/jwt-auth.guard';
 import { CurrentUser } from '../../common/auth/current-user.decorator';
 import { EnoughPurposesService } from './enough-purposes.service';
@@ -7,6 +7,9 @@ import { CreatePurposeDto } from './dto/create-purpose.dto';
 import { AllocatePurposeDto } from './dto/allocate-purpose.dto';
 import { ExtendScheduleDto } from './dto/extend-schedule.dto';
 import { UnlockTrancheDto } from './dto/unlock-tranche.dto';
+import { PurposeViewResponseDto } from './dto/purpose-view.response.dto';
+import { TrancheViewResponseDto } from './dto/tranche-view.response.dto';
+import { AllocateResultResponseDto } from './dto/allocate-result.response.dto';
 
 /** PLAN.md "Enough: landing spot + purposes" / "Enough: scheduled tranches" — see EnoughPurposesService's doc comment. */
 @ApiTags('Enough - Purposes')
@@ -14,36 +17,42 @@ import { UnlockTrancheDto } from './dto/unlock-tranche.dto';
 export class EnoughPurposesController {
   constructor(private readonly purposes: EnoughPurposesService) {}
 
+  @ApiOkResponse({ type: PurposeViewResponseDto, isArray: true })
   @UseGuards(JwtAuthGuard)
   @Get()
-  list(@CurrentUser() user: AuthenticatedUser) {
+  list(@CurrentUser() user: AuthenticatedUser): Promise<PurposeViewResponseDto[]> {
     return this.purposes.listPurposes(user.userId);
   }
 
+  @ApiCreatedResponse({ type: PurposeViewResponseDto })
   @UseGuards(JwtAuthGuard)
   @Post()
-  create(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreatePurposeDto) {
+  create(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreatePurposeDto): Promise<PurposeViewResponseDto> {
     return this.purposes.createPurpose(user.userId, dto.name);
   }
 
+  @ApiCreatedResponse({ type: AllocateResultResponseDto })
   @UseGuards(JwtAuthGuard)
   @Post(':id/allocate')
-  allocate(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string, @Body() dto: AllocatePurposeDto) {
+  allocate(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string, @Body() dto: AllocatePurposeDto): Promise<AllocateResultResponseDto> {
     return this.purposes.allocate(user.userId, id, BigInt(dto.amountKobo), dto.schedule);
   }
 
+  @ApiOkResponse({ type: TrancheViewResponseDto, isArray: true })
   @UseGuards(JwtAuthGuard)
   @Get(':id/tranches')
-  listTranches(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
+  listTranches(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string): Promise<TrancheViewResponseDto[]> {
     return this.purposes.listTranches(user.userId, id);
   }
 
+  @ApiOkResponse({ type: TrancheViewResponseDto, isArray: true })
   @UseGuards(JwtAuthGuard)
   @Patch(':id/tranches/schedule')
-  extendSchedule(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string, @Body() dto: ExtendScheduleDto) {
+  extendSchedule(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string, @Body() dto: ExtendScheduleDto): Promise<TrancheViewResponseDto[]> {
     return this.purposes.extendSchedule(user.userId, id, dto.intervalDays);
   }
 
+  @ApiCreatedResponse({ type: TrancheViewResponseDto, isArray: true })
   @UseGuards(JwtAuthGuard)
   @Post(':id/tranches/:trancheId/unlock')
   unlockTranche(
@@ -51,7 +60,7 @@ export class EnoughPurposesController {
     @Param('id') id: string,
     @Param('trancheId') trancheId: string,
     @Body() dto: UnlockTrancheDto,
-  ) {
+  ): Promise<TrancheViewResponseDto[]> {
     return this.purposes.unlockTrancheEarly(user.userId, id, trancheId, dto.pin);
   }
 }

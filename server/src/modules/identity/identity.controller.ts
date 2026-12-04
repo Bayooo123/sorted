@@ -1,6 +1,9 @@
 import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
-import { ApiExcludeEndpoint, ApiTags } from '@nestjs/swagger';
+import { ApiCreatedResponse, ApiExcludeEndpoint, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { IdentityService } from './identity.service';
+import { AuthResultResponseDto } from './dto/auth-result.response.dto';
+import { IdentityUserResponseDto } from './dto/identity-user.response.dto';
+import { MessageResponseDto } from './dto/message.response.dto';
 import { AuthenticatedUser, JwtAuthGuard } from '../../common/auth/jwt-auth.guard';
 import { AdminGuard } from '../../common/auth/admin.guard';
 import { CurrentUser } from '../../common/auth/current-user.decorator';
@@ -31,35 +34,41 @@ import { AdminAddServiceOfferingDto } from './dto/admin-add-service-offering.dto
 export class IdentityController {
   constructor(private readonly identity: IdentityService) {}
 
+  @ApiCreatedResponse({ type: AuthResultResponseDto })
   @Post('auth/signup')
-  signup(@Body() dto: SignupDto) {
+  signup(@Body() dto: SignupDto): Promise<AuthResultResponseDto> {
     return this.identity.signup(dto);
   }
 
+  @ApiCreatedResponse({ type: AuthResultResponseDto })
   @Post('auth/login')
-  login(@Body() dto: LoginDto) {
+  login(@Body() dto: LoginDto): Promise<AuthResultResponseDto> {
     return this.identity.login(dto);
   }
 
+  @ApiCreatedResponse({ type: MessageResponseDto })
   @Post('auth/forgot-password')
-  forgotPassword(@Body() dto: ForgotPasswordDto) {
+  forgotPassword(@Body() dto: ForgotPasswordDto): Promise<MessageResponseDto> {
     return this.identity.requestPasswordReset(dto);
   }
 
+  @ApiCreatedResponse({ type: MessageResponseDto })
   @Post('auth/reset-password')
-  resetPassword(@Body() dto: ResetPasswordDto) {
+  resetPassword(@Body() dto: ResetPasswordDto): Promise<MessageResponseDto> {
     return this.identity.resetPassword(dto);
   }
 
+  @ApiOkResponse({ type: IdentityUserResponseDto })
   @UseGuards(JwtAuthGuard)
   @Get('me')
-  getMe(@CurrentUser() user: AuthenticatedUser) {
+  getMe(@CurrentUser() user: AuthenticatedUser): Promise<IdentityUserResponseDto> {
     return this.identity.getUser(user.userId);
   }
 
+  @ApiOkResponse({ type: IdentityUserResponseDto })
   @UseGuards(JwtAuthGuard)
   @Patch('me/profile')
-  updateProfile(@CurrentUser() user: AuthenticatedUser, @Body() dto: UpdateProfileDto) {
+  updateProfile(@CurrentUser() user: AuthenticatedUser, @Body() dto: UpdateProfileDto): Promise<IdentityUserResponseDto> {
     return this.identity.updateProfile(user.userId, dto);
   }
 
@@ -88,9 +97,10 @@ export class IdentityController {
     return this.identity.completeRoleProfile(user.userId, dto);
   }
 
+  @ApiOkResponse({ type: IdentityUserResponseDto })
   @UseGuards(JwtAuthGuard)
   @Patch('me/avatar')
-  updateAvatar(@CurrentUser() user: AuthenticatedUser, @Body() dto: UpdateAvatarDto) {
+  updateAvatar(@CurrentUser() user: AuthenticatedUser, @Body() dto: UpdateAvatarDto): Promise<IdentityUserResponseDto> {
     return this.identity.updateAvatar(user.userId, dto);
   }
 

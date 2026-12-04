@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
-import { ApiExcludeEndpoint, ApiTags } from '@nestjs/swagger';
+import { ApiCreatedResponse, ApiExcludeEndpoint, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { AuthenticatedUser, JwtAuthGuard } from '../../common/auth/jwt-auth.guard';
 import { AdminGuard } from '../../common/auth/admin.guard';
 import { CurrentUser } from '../../common/auth/current-user.decorator';
@@ -7,6 +7,9 @@ import { EnoughPaymentsService } from './enough-payments.service';
 import { ResolveAccountDto } from './dto/resolve-account.dto';
 import { InitiatePaymentDto } from './dto/initiate-payment.dto';
 import { TransactPayPayoutDiagnosticDto } from './dto/transactpay-payout-diagnostic.dto';
+import { BankOptionResponseDto } from './dto/bank-option.response.dto';
+import { ResolvedAccountResponseDto } from './dto/resolved-account.response.dto';
+import { PaymentEventViewResponseDto } from './dto/payment-event-view.response.dto';
 
 /** PLAN.md "Enough: Make Payment" — see EnoughPaymentsService's doc comment. */
 @ApiTags('Enough - Payments')
@@ -14,27 +17,31 @@ import { TransactPayPayoutDiagnosticDto } from './dto/transactpay-payout-diagnos
 export class EnoughPaymentsController {
   constructor(private readonly payments: EnoughPaymentsService) {}
 
+  @ApiOkResponse({ type: BankOptionResponseDto, isArray: true })
   @UseGuards(JwtAuthGuard)
   @Get('banks')
-  listBanks() {
+  listBanks(): Promise<BankOptionResponseDto[]> {
     return this.payments.listBanks();
   }
 
+  @ApiCreatedResponse({ type: ResolvedAccountResponseDto })
   @UseGuards(JwtAuthGuard)
   @Post('resolve')
-  resolve(@CurrentUser() user: AuthenticatedUser, @Body() dto: ResolveAccountDto) {
+  resolve(@CurrentUser() user: AuthenticatedUser, @Body() dto: ResolveAccountDto): Promise<ResolvedAccountResponseDto> {
     return this.payments.resolveAccount(user.userId, dto.bankCode, dto.accountNumber);
   }
 
+  @ApiOkResponse({ type: PaymentEventViewResponseDto, isArray: true })
   @UseGuards(JwtAuthGuard)
   @Get()
-  list(@CurrentUser() user: AuthenticatedUser) {
+  list(@CurrentUser() user: AuthenticatedUser): Promise<PaymentEventViewResponseDto[]> {
     return this.payments.listPayments(user.userId);
   }
 
+  @ApiCreatedResponse({ type: PaymentEventViewResponseDto })
   @UseGuards(JwtAuthGuard)
   @Post()
-  initiate(@CurrentUser() user: AuthenticatedUser, @Body() dto: InitiatePaymentDto) {
+  initiate(@CurrentUser() user: AuthenticatedUser, @Body() dto: InitiatePaymentDto): Promise<PaymentEventViewResponseDto> {
     return this.payments.initiatePayment(
       user.userId,
       dto.source.type === 'purpose' ? { type: 'purpose', purposeId: dto.source.purposeId! } : { type: 'landing_spot' },
