@@ -1,7 +1,46 @@
+import { timingSafeEqual } from 'crypto';
 import { INestApplication } from '@nestjs/common';
+import { Request, Response, NextFunction } from 'express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { IdentityModule } from './modules/identity/identity.module';
 import { EnoughModule } from './modules/enough/enough.module';
+
+/**
+ * Gates /docs, /docs-json and /docs-yaml behind one shared HTTP Basic Auth
+ * login (API_DOCS_USERNAME/API_DOCS_PASSWORD) — the page itself has no
+ * other access control, and once ENABLE_API_DOCS is on it hands out every
+ * request/response shape to whoever has the link. Separate from, and in
+ * addition to, the per-endpoint JWT/x-admin-key auth the actual API routes
+ * already enforce — this only covers the documentation surface.
+ *
+ * Fails closed: if ENABLE_API_DOCS is on but either credential is unset,
+ * setupApiDocs below skips mounting the docs entirely rather than serving
+ * them unprotected.
+ */
+function requireBasicAuth(username: string, password: string) {
+  const expectedUser = Buffer.from(username);
+  const expectedPass = Buffer.from(password);
+
+  return (req: Request, res: Response, next: NextFunction) => {
+    const header = req.headers.authorization ?? '';
+    const [scheme, encoded] = header.split(' ');
+    if (scheme === 'Basic' && encoded) {
+      const [user, pass] = Buffer.from(encoded, 'base64').toString('utf8').split(':');
+      const userBuf = Buffer.from(user ?? '');
+      const passBuf = Buffer.from(pass ?? '');
+      // timingSafeEqual throws on length mismatch, and requires equal-length
+      // buffers — pad the shorter side so a length difference alone can't
+      // short-circuit the comparison before the constant-time check runs.
+      const userMatches =
+        userBuf.length === expectedUser.length && timingSafeEqual(userBuf, expectedUser);
+      const passMatches =
+        passBuf.length === expectedPass.length && timingSafeEqual(passBuf, expectedPass);
+      if (userMatches && passMatches) return next();
+    }
+    res.setHeader('WWW-Authenticate', 'Basic realm="Enough API docs"');
+    res.status(401).send('Authentication required.');
+  };
+}
 
 /**
  * Opt-in interactive API docs for the Enough mobile build (see PRD.md).
@@ -22,6 +61,17 @@ import { EnoughModule } from './modules/enough/enough.module';
  */
 export function setupApiDocs(app: INestApplication): void {
   if (process.env.ENABLE_API_DOCS !== 'true') return;
+
+  const docsUsername = process.env.API_DOCS_USERNAME;
+  const docsPassword = process.env.API_DOCS_PASSWORD;
+  if (!docsUsername || !docsPassword) {
+    // Fail closed — see requireBasicAuth's doc comment above.
+    console.warn(
+      'ENABLE_API_DOCS is true but API_DOCS_USERNAME/API_DOCS_PASSWORD are not both set — skipping /docs to avoid serving it unprotected.',
+    );
+    return;
+  }
+  app.use(['/docs', '/docs-json', '/docs-yaml'], requireBasicAuth(docsUsername, docsPassword));
 
   const config = new DocumentBuilder()
     .setTitle('Enough API')
