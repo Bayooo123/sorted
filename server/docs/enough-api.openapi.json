@@ -757,7 +757,8 @@
           },
           "phone": {
             "type": "string",
-            "pattern": "/^\\+?[1-9]\\d{7,14}$/"
+            "pattern": "/^\\+?[1-9]\\d{7,14}$/",
+            "description": "E.164-style phone number, e.g. +2348012345678"
           },
           "name": {
             "type": "string",
@@ -809,7 +810,8 @@
           "password": {
             "type": "string",
             "minLength": 8,
-            "maxLength": 200
+            "maxLength": 200,
+            "description": "At least 8 characters"
           }
         },
         "required": [
@@ -983,7 +985,8 @@
           "identifier": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 200
+            "maxLength": 200,
+            "description": "An email or a phone number"
           },
           "password": {
             "type": "string",
@@ -1001,7 +1004,8 @@
         "properties": {
           "identifier": {
             "type": "string",
-            "minLength": 3
+            "minLength": 3,
+            "description": "An email or a phone number"
           }
         },
         "required": [
@@ -1024,12 +1028,14 @@
         "properties": {
           "identifier": {
             "type": "string",
-            "minLength": 3
+            "minLength": 3,
+            "description": "An email or a phone number"
           },
           "code": {
             "type": "string",
             "minLength": 6,
-            "maxLength": 6
+            "maxLength": 6,
+            "description": "The 6-digit code sent to the user"
           },
           "newPassword": {
             "type": "string",
@@ -1061,7 +1067,8 @@
           "displayName": {
             "type": "string",
             "minLength": 0,
-            "maxLength": 200
+            "maxLength": 200,
+            "description": "Empty string clears it"
           },
           "professionalAddressText": {
             "type": "string",
@@ -1071,7 +1078,8 @@
           "professionalAddressPostcode": {
             "type": "string",
             "minLength": 0,
-            "maxLength": 20
+            "maxLength": 20,
+            "description": "NIPOST National Digital Postcode, e.g. \"LA-11-W06-TC-10\""
           }
         }
       },
@@ -1080,7 +1088,8 @@
         "properties": {
           "avatarBase64": {
             "type": "string",
-            "minLength": 50
+            "minLength": 50,
+            "description": "Data URI, e.g. \"data:image/jpeg;base64,...\""
           }
         },
         "required": [
@@ -1103,7 +1112,8 @@
           "bvn": {
             "type": "string",
             "minLength": 11,
-            "maxLength": 11
+            "maxLength": 11,
+            "description": "11-digit Nigerian Bank Verification Number"
           }
         },
         "required": [
@@ -1178,11 +1188,13 @@
         "properties": {
           "pin": {
             "type": "string",
-            "pattern": "/^\\d{4}$/"
+            "pattern": "^\\d{4}$",
+            "description": "Exactly 4 digits"
           },
           "currentPin": {
             "type": "string",
-            "pattern": "/^\\d{4}$/"
+            "pattern": "^\\d{4}$",
+            "description": "Required only when changing an existing PIN — omit on first-time setup"
           }
         },
         "required": [
@@ -1331,7 +1343,12 @@
             "minimum": 1
           },
           "schedule": {
-            "$ref": "#/components/schemas/PurposeScheduleDto"
+            "description": "Splits this allocation into N tranches releasing every intervalDays",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PurposeScheduleDto"
+              }
+            ]
           }
         },
         "required": [
@@ -1398,7 +1415,8 @@
         "properties": {
           "pin": {
             "type": "string",
-            "pattern": "/^\\d{4}$/"
+            "pattern": "^\\d{4}$",
+            "description": "Exactly 4 digits"
           }
         },
         "required": [
@@ -1566,7 +1584,8 @@
             ]
           },
           "purposeId": {
-            "type": "string"
+            "type": "string",
+            "description": "Required when type is 'purpose'"
           }
         },
         "required": [
@@ -1577,7 +1596,12 @@
         "type": "object",
         "properties": {
           "source": {
-            "$ref": "#/components/schemas/PaymentSourceDto"
+            "description": "Where the payment draws from — the landing spot, or a specific purpose",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentSourceDto"
+              }
+            ]
           },
           "amountKobo": {
             "type": "number",
@@ -1595,7 +1619,8 @@
           },
           "pin": {
             "type": "string",
-            "pattern": "/^\\d{4}$/"
+            "pattern": "^\\d{4}$",
+            "description": "Exactly 4 digits"
           }
         },
         "required": [
