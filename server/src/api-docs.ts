@@ -38,5 +38,20 @@ export function setupApiDocs(app: INestApplication): void {
     include: [IdentityModule, EnoughModule],
   });
 
-  SwaggerModule.setup('docs', app, document);
+  // The Vercel deployment runs out of api/index.ts as a bundled serverless
+  // function (see that file's doc comment) — its esbuild-based bundler
+  // doesn't carry over swagger-ui-dist's static JS/CSS files the way a
+  // normal `node dist/main` process would, so SwaggerModule's default
+  // locally-served assets 404 there and the page renders blank. Pointing
+  // at the CDN build (pinned to the installed swagger-ui-dist version)
+  // sidesteps that entirely, and works identically when running
+  // src/main.ts locally.
+  const SWAGGER_UI_VERSION = '5.18.2';
+  SwaggerModule.setup('docs', app, document, {
+    customCssUrl: `https://cdn.jsdelivr.net/npm/swagger-ui-dist@${SWAGGER_UI_VERSION}/swagger-ui.min.css`,
+    customJs: [
+      `https://cdn.jsdelivr.net/npm/swagger-ui-dist@${SWAGGER_UI_VERSION}/swagger-ui-bundle.min.js`,
+      `https://cdn.jsdelivr.net/npm/swagger-ui-dist@${SWAGGER_UI_VERSION}/swagger-ui-standalone-preset.min.js`,
+    ],
+  });
 }
