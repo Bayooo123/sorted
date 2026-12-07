@@ -887,7 +887,15 @@ model EnoughAccount {
   // Populated once capabilityStatus reaches active and the number has
   // actually been created/read back — see EnoughAccountsService.
   virtualAccountId       String?
-  virtualAccountNumber   String?
+  // Enforced unique as a second line of defense alongside bachsAccountId
+  // (our own generated alias) above: that alias already guarantees we can
+  // never attribute two users to the same provider reference, but this
+  // additionally guards against the provider itself ever handing back the
+  // same real account number for two different aliases — something we
+  // have no independent confirmation can never happen. A plain Postgres
+  // unique index permits unlimited NULLs, so accounts awaiting
+  // activation are unaffected.
+  virtualAccountNumber   String? @unique
   virtualAccountBankName String?
   virtualAccountBankCode String?
 
