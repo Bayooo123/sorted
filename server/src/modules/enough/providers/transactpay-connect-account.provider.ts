@@ -165,9 +165,17 @@ export class TransactPayConnectAccountProvider implements BachsConnectAccountPor
     let response: Response;
     let rawText: string;
     try {
+      // Confirmed live 2026-12-10: secretKey here returns HTTP 401
+      // (PGW-ERRORCODE-E3D47BF1E63D4782B1E8607BD8F38EF2). TransactPay's own
+      // "Get VA Funding Details" doc page doesn't list required headers for
+      // this endpoint at all (empty parameters array, unlike every other
+      // documented endpoint) — trying publicKey instead, since the rest of
+      // this file's endpoints split roughly along "POST/create ->
+      // publicKey" vs "GET/query -> secretKey" and this one broke that
+      // pattern. CONFIRM WITH TRANSACTPAY SUPPORT if this also 401s.
       response = await fetch(`${creds.baseUrl}/payment/transaction-details/${encodeURIComponent(sessionId)}`, {
         method: 'GET',
-        headers: { 'api-key': creds.secretKey },
+        headers: { 'api-key': creds.publicKey },
       });
       rawText = await response.text();
     } catch (err) {
