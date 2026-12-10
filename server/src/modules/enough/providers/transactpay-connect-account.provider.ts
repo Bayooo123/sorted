@@ -158,23 +158,41 @@ export class TransactPayConnectAccountProvider implements BachsConnectAccountPor
    */
   async confirmFunding(sessionId: string): Promise<{ accountReference: string; amountKobo: bigint; chargeId: string } | null> {
     const creds = this.credentials();
-    if (!creds) return null;
+    if (!creds) {
+      this.logger.warn('TransactPay transaction-details skipped — TransactPay not configured (missing TRANSACTPAY_PUBLIC_KEY/TRANSACTPAY_SECRET_KEY/TRANSACTPAY_ENCRYPTION_KEY)');
+      return null;
+    }
     let response: Response;
+    let rawText: string;
     try {
       response = await fetch(`${creds.baseUrl}/payment/transaction-details/${encodeURIComponent(sessionId)}`, {
         method: 'GET',
         headers: { 'api-key': creds.secretKey },
       });
+      rawText = await response.text();
     } catch (err) {
       this.logger.warn(`TransactPay transaction-details request failed: ${err instanceof Error ? err.message : err}`);
       return null;
     }
-    const json = (await response.json().catch(() => null)) as {
-      status?: boolean;
-      data?: { status?: string; accountReference?: string; totalAmountCharged?: number; paymentReference?: string; sessionId?: string };
-    } | null;
+    const json = (() => {
+      try {
+        return JSON.parse(rawText) as {
+          status?: boolean;
+          data?: { status?: string; accountReference?: string; totalAmountCharged?: number; paymentReference?: string; sessionId?: string };
+        };
+      } catch {
+        return null;
+      }
+    })();
     const data = json?.data;
     if (!response.ok || !json?.status || !data || data.status !== 'Successful' || !data.accountReference || data.totalAmountCharged == null) {
+      // Previously a silent null — this is the one branch that was
+      // genuinely unobservable from logs, confirmed live 2026-12-10
+      // (manually reconciling a missed deposit via the admin endpoint
+      // returned {credited:false} with no way to tell why).
+      this.logger.warn(
+        `TransactPay transaction-details did not reconcile for sessionId ${sessionId} — HTTP ${response.status}, body: ${rawText.slice(0, 500)}`,
+      );
       return null;
     }
     return {
