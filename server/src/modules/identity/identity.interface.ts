@@ -182,6 +182,10 @@ export interface KycRequestView {
   reviewNote: string | null;
   createdAt: Date;
   reviewedAt: Date | null;
+  /** 'professional' (gig-marketplace trust check) or 'enough_identity' (Enough's BVN-step document) — both now share this table. */
+  purpose: 'professional' | 'enough_identity';
+  /** Only set when purpose is 'enough_identity'. */
+  documentType: 'nin_slip' | 'passport' | 'drivers_license' | 'voters_card' | null;
 }
 
 /** Only returned from the admin listing — includes the document image and applicant contact info the founder needs to actually review it. */

@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../../prisma/prisma.service';
+import { Paginated, paginate } from '../../common/pagination';
 import { PurposeSchedule, PurposeView, TrancheView } from './enough.interface';
 
 /**
@@ -164,9 +165,15 @@ export class EnoughPurposesService {
     return this.toView(purpose, locked[purpose.id] ?? BigInt(0));
   }
 
-  async listTranches(userId: string, purposeId: string): Promise<TrancheView[]> {
+  async listTranches(userId: string, purposeId: string, page = 1, limit = 20): Promise<Paginated<TrancheView>> {
     const account = await this.requireAccount(userId);
     await this.requirePurpose(account.id, purposeId);
+    const views = await this.fetchTrancheViews(purposeId);
+    return paginate(views, page, limit);
+  }
+
+  /** Shared by listTranches (paginated) and the two mutations below, which return the whole updated set unpaginated — the point of those responses is "here's everything, confirm the change took". */
+  private async fetchTrancheViews(purposeId: string): Promise<TrancheView[]> {
     const tranches = await this.prisma.enoughPurposeTranche.findMany({
       where: { purposeId },
       orderBy: { releaseAt: 'asc' },
@@ -206,7 +213,7 @@ export class EnoughPurposesService {
         }),
       ),
     );
-    return this.listTranches(userId, purposeId);
+    return this.fetchTrancheViews(purposeId);
   }
 
   /** Decision 3: early access is allowed, but PIN-gated — never silent. */
@@ -227,6 +234,6 @@ export class EnoughPurposesService {
       where: { id: trancheId },
       data: { releasedEarlyAt: new Date() },
     });
-    return this.listTranches(userId, purposeId);
+    return this.fetchTrancheViews(purposeId);
   }
 }

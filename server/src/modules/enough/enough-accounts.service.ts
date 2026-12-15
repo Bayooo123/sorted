@@ -3,6 +3,8 @@ import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../../prisma/prisma.service';
 import { NOTIFICATIONS_PORT, NotificationsPort } from '../reputation-notifications/notifications.interface';
+import { isValidImageDataUri } from '../../common/image-data-uri';
+import { Paginated, paginate } from '../../common/pagination';
 import {
   BACHS_CONNECT_ACCOUNT_PORT,
   BachsConnectAccountPort,
@@ -68,6 +70,18 @@ export class EnoughAccountsService {
       throw new BadRequestException('BVN must be exactly 11 digits.');
     }
 
+    // Both optional, but one without the other can't be filed — see
+    // SubmitIdentityDto's own ValidateIf for why they travel together.
+    if (input.documentBase64 && !input.documentType) {
+      throw new BadRequestException('documentType is required when documentBase64 is sent.');
+    }
+    if (input.documentType && !input.documentBase64) {
+      throw new BadRequestException('documentBase64 is required when documentType is sent.');
+    }
+    if (input.documentBase64 && !isValidImageDataUri(input.documentBase64)) {
+      throw new BadRequestException('documentBase64 must be a png/jpeg/webp data URI under the size limit.');
+    }
+
     const displayName = `${input.firstName} ${input.lastName} — Enough`;
     const bachsAccountId = await this.bachs.createAccount({
       contactEmail: user.email,
@@ -112,6 +126,22 @@ export class EnoughAccountsService {
         capabilityStatusDetail: capability.detail,
       },
     });
+
+    // Filed into the same KycRequest table/admin queue professionals'
+    // verification uses (purpose distinguishes the two) — never blocks
+    // account creation above, since TransactPay never needed it to open
+    // the account in the first place.
+    if (input.documentBase64 && input.documentType) {
+      await this.prisma.kycRequest.create({
+        data: {
+          userId,
+          documentBase64: input.documentBase64,
+          documentType: input.documentType,
+          purpose: 'enough_identity',
+          note: input.documentNote?.trim() || null,
+        },
+      });
+    }
 
     // Fire-and-log, not fire-and-fail — same discipline as
     // IdentityService.signup's own welcome email: a Resend outage shouldn't
@@ -202,9 +232,9 @@ export class EnoughAccountsService {
    * from there into a purpose. Merged and sorted newest-first; a third
    * event kind (real money-movement-out) joins this feed once built.
    */
-  async getHistory(userId: string): Promise<HistoryEntry[]> {
+  async getHistory(userId: string, page = 1, limit = 20): Promise<Paginated<HistoryEntry>> {
     const account = await this.prisma.enoughAccount.findUnique({ where: { userId } });
-    if (!account) return [];
+    if (!account) return paginate([], page, limit);
 
     const [deposits, allocations, payments] = await Promise.all([
       this.prisma.enoughDepositEvent.findMany({ where: { enoughAccountId: account.id } }),
@@ -237,7 +267,7 @@ export class EnoughAccountsService {
     ];
 
     entries.sort((a, b) => b.occurredAt.localeCompare(a.occurredAt));
-    return entries;
+    return paginate(entries, page, limit);
   }
 
   /** Called from the webhook handler on account.updated/capability.updated. */
@@ -633,7 +663,7 @@ export class EnoughAccountsService {
    * read against this module's own table; makes no provider API calls,
    * so it works regardless of whether TRANSACTPAY_* is configured yet.
    */
-  async getProviderAudit(): Promise<ProviderAuditResult> {
+  async getProviderAudit(page = 1, limit = 20): Promise<ProviderAuditResult> {
     const accounts = await this.prisma.enoughAccount.findMany({
       include: { user: true },
       orderBy: { createdAt: 'asc' },
@@ -663,6 +693,7 @@ export class EnoughAccountsService {
       };
     });
 
+    const paged = paginate(rows, page, limit);
     return {
       summary: {
         totalAccounts: accounts.length,
@@ -670,7 +701,10 @@ export class EnoughAccountsService {
         activeWithoutVirtualAccount,
         withoutVirtualAccount,
       },
-      accounts: rows,
+      accounts: paged.items,
+      page: paged.page,
+      limit: paged.limit,
+      hasMore: paged.hasMore,
     };
   }
 }

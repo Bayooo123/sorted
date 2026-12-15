@@ -133,12 +133,18 @@ export class IdentityController {
     return this.identity.listAllUsers();
   }
 
-  /** Admin-only (x-admin-key) — see AdminGuard's doc comment. No web UI in the main app on purpose; reviewed from a separate, unlinked admin page. */
+  /**
+   * Admin-only (x-admin-key) — see AdminGuard's doc comment. No web UI in
+   * the main app on purpose; reviewed from a separate, unlinked admin
+   * page. ?purpose=professional|enough_identity narrows to one flow;
+   * omitted, both are listed together (now that Enough's BVN-step
+   * document shares this same table/queue).
+   */
   @ApiExcludeEndpoint()
   @UseGuards(AdminGuard)
   @Get('admin/kyc/pending')
-  listPendingKyc() {
-    return this.identity.listPendingKycRequests();
+  listPendingKyc(@Query('purpose') purpose?: 'professional' | 'enough_identity') {
+    return this.identity.listPendingKycRequests(purpose);
   }
 
   @ApiExcludeEndpoint()

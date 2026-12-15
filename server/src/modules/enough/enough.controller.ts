@@ -1,8 +1,9 @@
-import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiCreatedResponse, ApiExcludeEndpoint, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { AuthenticatedUser, JwtAuthGuard } from '../../common/auth/jwt-auth.guard';
 import { AdminGuard } from '../../common/auth/admin.guard';
 import { CurrentUser } from '../../common/auth/current-user.decorator';
+import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
 import { EnoughAccountsService } from './enough-accounts.service';
 import { SubmitIdentityDto } from './dto/submit-identity.dto';
 import { SetTransactionPinDto } from './dto/set-transaction-pin.dto';
@@ -10,7 +11,7 @@ import { UpdateDescriptionDto } from './dto/update-description.dto';
 import { MigrateToTransactPayByEmailDto } from './dto/migrate-to-transactpay-by-email.dto';
 import { ReconcileTransactPayDepositDto } from './dto/reconcile-transactpay-deposit.dto';
 import { EnoughAccountViewResponseDto } from './dto/enough-account-view.response.dto';
-import { HistoryEntryResponseDto } from './dto/history-entry.response.dto';
+import { HistoryPageResponseDto } from './dto/history-page.response.dto';
 import { OkResponseDto } from './dto/ok.response.dto';
 
 /**
@@ -45,11 +46,11 @@ export class EnoughController {
     return { ok: true };
   }
 
-  @ApiOkResponse({ type: HistoryEntryResponseDto, isArray: true })
+  @ApiOkResponse({ type: HistoryPageResponseDto })
   @UseGuards(JwtAuthGuard)
   @Get('history')
-  getHistory(@CurrentUser() user: AuthenticatedUser): Promise<HistoryEntryResponseDto[]> {
-    return this.accounts.getHistory(user.userId);
+  getHistory(@CurrentUser() user: AuthenticatedUser, @Query() { page, limit }: PaginationQueryDto): Promise<HistoryPageResponseDto> {
+    return this.accounts.getHistory(user.userId, page, limit);
   }
 
   @ApiOkResponse({ type: OkResponseDto })
@@ -115,8 +116,8 @@ export class EnoughController {
   @ApiExcludeEndpoint()
   @UseGuards(AdminGuard)
   @Get('admin/provider-audit')
-  getProviderAudit() {
-    return this.accounts.getProviderAudit();
+  getProviderAudit(@Query() { page, limit }: PaginationQueryDto) {
+    return this.accounts.getProviderAudit(page, limit);
   }
 
   /**

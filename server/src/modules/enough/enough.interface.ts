@@ -4,6 +4,7 @@
  * — that's a separate, not-yet-designed feature; this is just "does this
  * user have a working Bachs virtual account, and what's arrived in it."
  */
+import { KycDocumentTypeValue } from '../identity/kyc-document-type';
 
 /** Mirrors Bachs' own capability.status values exactly — see /connect/capabilities. */
 export type EnoughCapabilityStatus = 'unrequested' | 'restricted' | 'pending' | 'active' | 'unsupported';
@@ -57,8 +58,12 @@ export interface ProviderAuditSummary {
 }
 
 export interface ProviderAuditResult {
+  /** Always computed over every account, never just the current page below. */
   summary: ProviderAuditSummary;
   accounts: ProviderAuditRow[];
+  page: number;
+  limit: number;
+  hasMore: boolean;
 }
 
 /** One suggested (or applied) purpose + its share of income — see EnoughPlanService. */
@@ -110,6 +115,17 @@ export interface SubmitIdentityInput {
   lastName: string;
   /** 11-digit Nigerian Bank Verification Number. */
   bvn: string;
+  /**
+   * The ID-document upload step the design shows (ID card/Passport/NIN
+   * slip) — optional, and never reaches a provider: TransactPay's own
+   * createAccount call has no slot for it (see
+   * TransactPayConnectAccountProvider's doc comment), so when sent it's
+   * filed as a KycRequest(purpose: enough_identity) for manual review
+   * instead, the same table/admin queue professionals' verification uses.
+   */
+  documentBase64?: string;
+  documentType?: KycDocumentTypeValue;
+  documentNote?: string;
 }
 
 /**

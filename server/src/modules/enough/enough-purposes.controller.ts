@@ -1,7 +1,8 @@
-import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { AuthenticatedUser, JwtAuthGuard } from '../../common/auth/jwt-auth.guard';
 import { CurrentUser } from '../../common/auth/current-user.decorator';
+import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
 import { EnoughPurposesService } from './enough-purposes.service';
 import { CreatePurposeDto } from './dto/create-purpose.dto';
 import { AllocatePurposeDto } from './dto/allocate-purpose.dto';
@@ -9,6 +10,7 @@ import { ExtendScheduleDto } from './dto/extend-schedule.dto';
 import { UnlockTrancheDto } from './dto/unlock-tranche.dto';
 import { PurposeViewResponseDto } from './dto/purpose-view.response.dto';
 import { TrancheViewResponseDto } from './dto/tranche-view.response.dto';
+import { TranchePageResponseDto } from './dto/tranche-page.response.dto';
 import { AllocateResultResponseDto } from './dto/allocate-result.response.dto';
 
 /** PLAN.md "Enough: landing spot + purposes" / "Enough: scheduled tranches" — see EnoughPurposesService's doc comment. */
@@ -38,11 +40,15 @@ export class EnoughPurposesController {
     return this.purposes.allocate(user.userId, id, BigInt(dto.amountKobo), dto.schedule);
   }
 
-  @ApiOkResponse({ type: TrancheViewResponseDto, isArray: true })
+  @ApiOkResponse({ type: TranchePageResponseDto })
   @UseGuards(JwtAuthGuard)
   @Get(':id/tranches')
-  listTranches(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string): Promise<TrancheViewResponseDto[]> {
-    return this.purposes.listTranches(user.userId, id);
+  listTranches(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Query() { page, limit }: PaginationQueryDto,
+  ): Promise<TranchePageResponseDto> {
+    return this.purposes.listTranches(user.userId, id, page, limit);
   }
 
   @ApiOkResponse({ type: TrancheViewResponseDto, isArray: true })

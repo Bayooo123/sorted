@@ -66,6 +66,8 @@ function toKycRequestView(request: {
   reviewNote: string | null;
   createdAt: Date;
   reviewedAt: Date | null;
+  purpose: string;
+  documentType: string | null;
 }): KycRequestView {
   return {
     id: request.id,
@@ -74,6 +76,8 @@ function toKycRequestView(request: {
     reviewNote: request.reviewNote,
     createdAt: request.createdAt,
     reviewedAt: request.reviewedAt,
+    purpose: request.purpose as KycRequestView['purpose'],
+    documentType: request.documentType as KycRequestView['documentType'],
   };
 }
 
@@ -425,9 +429,10 @@ export class IdentityService implements IdentityPort {
   }
 
   /** Admin-only listing — see IdentityController's AdminGuard-gated route. */
-  async listPendingKycRequests(): Promise<KycRequestAdminView[]> {
+  /** purpose narrows to one flow ('professional' or 'enough_identity'); omitted, both are mixed together in createdAt order same as before this field existed. */
+  async listPendingKycRequests(purpose?: 'professional' | 'enough_identity'): Promise<KycRequestAdminView[]> {
     const requests = await this.prisma.kycRequest.findMany({
-      where: { status: 'pending' },
+      where: { status: 'pending', ...(purpose ? { purpose } : {}) },
       orderBy: { createdAt: 'asc' },
       include: { user: true },
     });
