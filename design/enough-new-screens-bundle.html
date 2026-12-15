@@ -1,0 +1,666 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Enough — new edge-case screens</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Enough App Screens</title>
+<style>
+/* Layout: a horizontally-flowing board of phone mockups — onboarding (1-4)
+   then steady-state (5-6) — same grouping a design-review Figma page would use. */
+:root{
+  /* Gallery chrome (theme-aware) */
+  --page-bg:#F7F2E7; --page-bg-raised:#FFFFFF; --page-fg:#241A10; --page-muted:#7A6A55;
+  --page-line:#E6DCC8; --page-accent:#B5650A;
+  --chip-new-bg:#FFE3A3; --chip-new-fg:#5C3B00;
+  --chip-existing-bg:#E9E2D1; --chip-existing-fg:#5C5240;
+
+  /* Product tokens — the phone screens themselves are fixed/light: they render
+     real Enough UI, not this page's chrome, so they don't re-theme with the
+     reader's OS setting (same reason an embedded photo wouldn't). */
+  --ink:#2B1B0E; --ground:#FFF8EC; --card:#FFFDF7; --line:#F0E2C6;
+  --muted:#6B5843; --amber:#9A5B00; --sun:#FFC23C; --sun-soft:#FFE3A3; --sun-pale:#FFF1D1;
+  --orange:#F28C28; --ember:#C2502A; --deep:#8A3B1E;
+
+  --display:'Bricolage Grotesque','Trebuchet MS',sans-serif;
+  --body:'DM Sans','Segoe UI',Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --page-bg:#1B140C; --page-bg-raised:#241B10; --page-fg:#F3EAD9; --page-muted:#B6A488;
+    --page-line:#3A2E1D; --page-accent:#FFC23C;
+    --chip-new-bg:#5C4213; --chip-new-fg:#FFE3A3;
+    --chip-existing-bg:#352A1A; --chip-existing-fg:#C9BCA3;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --page-bg:#1B140C; --page-bg-raised:#241B10; --page-fg:#F3EAD9; --page-muted:#B6A488;
+  --page-line:#3A2E1D; --page-accent:#FFC23C;
+  --chip-new-bg:#5C4213; --chip-new-fg:#FFE3A3;
+  --chip-existing-bg:#352A1A; --chip-existing-fg:#C9BCA3;
+  color-scheme: dark;
+}
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--page-bg);color:var(--page-fg);font-family:var(--body);
+  padding-left:max(16px, env(safe-area-inset-left,0px));
+  padding-right:max(16px, env(safe-area-inset-right,0px));}
+h1,h2,h3{font-family:var(--display);margin:0;letter-spacing:-0.01em;text-wrap:balance}
+p{margin:0}
+img{max-width:100%}
+
+.page{max-width:1280px;margin:0 auto;padding-block:40px 64px}
+
+.masthead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:8px}
+.masthead .brand{display:flex;align-items:center;gap:8px}
+.masthead .brand span{font-family:var(--display);font-size:22px;font-weight:800;color:var(--page-fg)}
+.masthead h1{font-size:clamp(26px,4vw,38px);font-weight:800;margin-top:6px}
+.masthead p.lead{color:var(--page-muted);font-size:15px;max-width:52ch;margin-top:8px}
+
+.legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:18px;font-size:13px;color:var(--page-muted)}
+.legend .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.legend .dot.new{background:var(--page-accent)}
+.legend .dot.existing{background:var(--page-muted)}
+
+.group{margin-top:52px}
+.group-head{display:flex;align-items:baseline;gap:12px;margin-bottom:22px;padding-bottom:10px;border-bottom:1px solid var(--page-line)}
+.group-head h2{font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--page-fg)}
+.group-head span{font-size:13px;color:var(--page-muted)}
+
+.board{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+
+.card{width:300px}
+.card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px}
+.card-head b{font-size:14px;font-weight:700}
+.badge{font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.badge.new{background:var(--chip-new-bg);color:var(--chip-new-fg)}
+.badge.existing{background:var(--chip-existing-bg);color:var(--chip-existing-fg)}
+.card-caption{font-size:12.5px;color:var(--page-muted);margin-top:8px;line-height:1.5;max-width:300px}
+
+.phone-shell{width:300px;height:649px;border-radius:44px;background:var(--ink);padding:10px;
+  box-shadow:0 24px 48px -20px rgba(20,12,4,.35);position:relative}
+.phone-shell img{display:block;width:100%;height:100%;border-radius:34px;object-fit:cover}
+.screen-viewport{width:100%;height:100%;border-radius:34px;overflow:hidden;background:var(--ground);position:relative}
+.screen-canvas{width:375px;height:812px;transform:scale(0.74667);transform-origin:top left;
+  font-family:var(--body);color:var(--ink);background:var(--ground);display:flex;flex-direction:column}
+
+/* ---- shared screen-internal styles (these style PRODUCT UI, always light) ---- */
+.scr-pad{padding:22px 22px 0}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:18px 22px 0}
+.topbar .icon-btn{width:36px;height:36px;border-radius:50%;background:var(--card);border:1px solid var(--line);
+  display:flex;align-items:center;justify-content:center;color:var(--ink)}
+.dots{display:flex;gap:6px}
+.dots i{width:20px;height:5px;border-radius:3px;background:var(--line)}
+.dots i.on{background:var(--orange)}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--amber)}
+.scr-h1{font-family:var(--display);font-size:25px;font-weight:800;line-height:1.08;margin-top:10px}
+.scr-sub{font-size:13.5px;color:var(--muted);line-height:1.5;margin-top:10px}
+.spacer{flex:1}
+.cta{height:52px;border-radius:26px;background:var(--sun);color:var(--ink);border:0;
+  font-family:var(--body);font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;
+  width:100%;}
+.cta-outline{height:52px;border-radius:26px;background:transparent;color:var(--ink);border:1.5px solid var(--ink);
+  font-family:var(--body);font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;width:100%}
+.footnote{font-size:11.5px;color:var(--muted);text-align:center;margin-top:10px}
+.field-card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px}
+.mic-row{display:flex;align-items:center;gap:8px;margin-top:14px;color:var(--amber);font-size:12.5px;font-weight:700}
+
+.level-card{border:1.5px solid var(--line);background:var(--card);border-radius:18px;padding:14px 16px;margin-top:12px}
+.level-card.picked{border-color:var(--orange);background:var(--sun-pale)}
+.level-top{display:flex;align-items:center;justify-content:space-between}
+.level-top b{font-family:var(--display);font-size:16px}
+.level-tag{font-size:10px;font-weight:700;background:var(--orange);color:var(--ink);padding:2px 8px;border-radius:10px;text-transform:uppercase;letter-spacing:.04em}
+.level-desc{font-size:12px;color:var(--muted);margin-top:4px}
+.check-circle{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line);flex:none}
+.check-circle.on{background:var(--orange);border-color:var(--orange)}
+
+.sunrise-wrap{display:flex;align-items:center;justify-content:center;margin-top:50px}
+.ticker{margin-top:28px;display:flex;flex-direction:column;gap:12px}
+.tick-row{display:flex;align-items:center;gap:10px;font-size:13.5px}
+.tick-row .mark{width:20px;height:20px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:11px}
+.tick-row .mark.done{background:var(--orange);color:#fff}
+.tick-row .mark.pending{border:1.5px solid var(--line);color:var(--muted)}
+.tick-row.pending-text{color:var(--muted)}
+
+.chip-row{display:flex;gap:8px;overflow:hidden;margin-top:14px;flex-wrap:wrap}
+.chip{padding:9px 14px;border-radius:999px;border:1.5px solid var(--line);font-size:12.5px;font-weight:700;background:var(--card);color:var(--ink)}
+.chip.picked{background:var(--orange);border-color:var(--orange);color:#fff}
+.section-label{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--amber);margin-top:22px}
+.kv-row{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px}
+.kv-row b{font-family:var(--display);font-size:17px}
+.progress-track{height:6px;border-radius:3px;background:var(--line);margin-top:10px;overflow:hidden}
+.progress-fill{height:100%;background:var(--orange);border-radius:3px}
+.input-line{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px 14px;margin-top:10px}
+.input-line label{display:block;font-size:11px;color:var(--muted);margin-bottom:3px}
+.input-line .val{font-size:14.5px;font-weight:600}
+.resolve-row{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--amber);margin-top:8px;font-weight:600}
+.amount-display{font-family:var(--display);font-size:38px;font-weight:800;margin-top:6px}
+.reassure{font-size:12px;color:var(--muted);line-height:1.5;margin-top:14px}
+
+.bottom-nav{display:flex;border-top:1px solid var(--line);padding:12px 22px 20px;gap:4px}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10.5px;color:var(--muted);font-weight:600}
+.nav-item svg{opacity:.65}
+.nav-item.active{color:var(--ink)}
+.nav-item.active svg{opacity:1}
+
+.auth-logo{display:flex;align-items:center;gap:8px;margin-top:8px}
+.auth-logo span{font-family:var(--display);font-size:22px;font-weight:800}
+.auth-tabs{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin-top:22px}
+.auth-tab{flex:1;text-align:center;padding:9px 0;border-radius:11px;font-size:13px;font-weight:700;color:var(--muted)}
+.auth-tab.on{background:var(--sun);color:var(--ink)}
+.text-field{margin-top:14px}
+.text-field label{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-bottom:6px}
+.text-field .box{border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:13px 14px;font-size:14.5px;font-weight:600}
+
+.bank-card{background:var(--deep);color:#FBE8C8;border-radius:20px;padding:20px;margin-top:18px}
+.bank-card .bk-label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;opacity:.7;font-weight:700}
+.bank-card .bk-val{font-family:var(--display);font-size:19px;font-weight:800;margin-top:4px}
+.copy-btn{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.14);border-radius:12px;padding:10px 14px;margin-top:14px;font-size:12.5px;font-weight:700}
+
+.plan-row{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}
+.plan-row .dot{width:10px;height:10px;border-radius:50%;flex:none}
+.plan-row .meta{flex:1;min-width:0}
+.plan-row .meta b{font-size:14px;display:block}
+.plan-row .meta span{font-size:11.5px;color:var(--muted)}
+.plan-row .amt{font-size:14px;font-weight:700;text-align:right}
+.edit-pill{font-size:11px;font-weight:700;color:var(--amber);border:1px solid var(--sun-soft);border-radius:999px;padding:5px 11px}
+
+.payee-row{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.payee-avatar{width:40px;height:40px;border-radius:50%;background:var(--sun-pale);color:var(--deep);
+  display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:14px;flex:none}
+.payee-row .meta{flex:1;min-width:0}
+.payee-row .meta b{font-size:14px;display:block}
+.payee-row .meta span{font-size:11.5px;color:var(--muted)}
+.payee-row .last{font-size:11px;color:var(--muted);text-align:right}
+.add-row{display:flex;align-items:center;gap:12px;padding:14px 0;color:var(--amber);font-weight:700;font-size:13.5px}
+.add-row .plus-circle{width:40px;height:40px;border-radius:50%;border:1.5px dashed var(--sun-soft);display:flex;align-items:center;justify-content:center;flex:none}
+
+.profile-top{display:flex;align-items:center;gap:14px}
+.profile-avatar{width:56px;height:56px;border-radius:50%;background:var(--deep);color:var(--sun-pale);
+  display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:20px;flex:none}
+.profile-top b{font-family:var(--display);font-size:18px;display:block}
+.profile-top span{font-size:12.5px;color:var(--muted)}
+.settings-row{display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--line)}
+.settings-row .label{font-size:13.5px;font-weight:600}
+.settings-row .sub{font-size:11px;color:var(--muted);margin-top:2px}
+.toggle{width:40px;height:24px;border-radius:12px;background:var(--line);position:relative;flex:none}
+.toggle.on{background:var(--orange)}
+.toggle i{position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff}
+.toggle.on i{left:18px}
+.logout-row{font-size:13.5px;font-weight:700;color:var(--ember);padding:16px 0}
+
+.upload-row{display:flex;align-items:center;gap:12px;border:1.5px dashed var(--sun-soft);border-radius:16px;padding:14px;margin-top:16px}
+.upload-row .cam-circle{width:44px;height:44px;border-radius:50%;background:var(--sun-pale);color:var(--deep);display:flex;align-items:center;justify-content:center;flex:none}
+.upload-row b{font-size:13.5px;display:block}
+.upload-row span{font-size:11.5px;color:var(--muted)}
+.trust-row{display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-size:12px;color:var(--muted);line-height:1.5}
+.trust-row svg{flex:none;margin-top:1px;color:var(--amber)}
+
+.warn-card{background:var(--sun-pale);border:1.5px solid var(--sun-soft);border-radius:20px;padding:20px;margin-top:18px}
+.warn-card .w-icon{width:40px;height:40px;border-radius:50%;background:var(--orange);color:#fff;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:19px}
+.warn-card h3{font-family:var(--display);font-size:17px;margin-top:14px}
+.warn-card p{font-size:13px;color:var(--muted);margin-top:8px;line-height:1.55}
+.warn-split{display:flex;justify-content:space-between;background:var(--card);border-radius:14px;padding:12px 14px;margin-top:14px}
+.warn-split div{text-align:center}
+.warn-split b{font-family:var(--display);font-size:15px;display:block}
+.warn-split span{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+
+.success-wrap{display:flex;flex-direction:column;align-items:center;text-align:center;margin-top:70px}
+.success-ring{width:84px;height:84px;border-radius:50%;background:var(--orange);display:flex;align-items:center;justify-content:center}
+.receipt{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin-top:26px;width:100%}
+.receipt-row{display:flex;justify-content:space-between;padding:8px 0;font-size:13px}
+.receipt-row span:first-child{color:var(--muted)}
+.receipt-row span:last-child{font-weight:700}
+.receipt-div{height:1px;background:var(--line);margin:4px 0}
+
+.status-pill{display:inline-flex;align-items:center;gap:7px;background:var(--sun-pale);color:var(--amber);font-size:11.5px;font-weight:700;padding:7px 13px;border-radius:999px;align-self:flex-start}
+.status-pill i{width:7px;height:7px;border-radius:50%;background:var(--amber)}
+.pending-ring{width:72px;height:72px;border-radius:50%;background:var(--sun-pale);border:2px solid var(--sun-soft);display:flex;align-items:center;justify-content:center;color:var(--amber)}
+
+/* ---- Dark mode for the PRODUCT itself (not just this gallery's chrome) ----
+   Applied via [data-product-theme="dark"] on a .phone-shell, so a reader can
+   compare a light and dark render of the same screen side by side. --deep
+   flips from a dark brown (used as a background in light mode: bank-card,
+   profile-avatar) to a light tan (used as foreground: payee-avatar's text on
+   --sun-pale) — the two usages pull in opposite directions, so the handful of
+   spots that use --deep or --ink as a background keep an explicit override
+   below rather than inheriting the flipped variable. */
+[data-product-theme="dark"]{
+  --ink:#F5EEDF; --ground:#161109; --card:#211A10; --line:#3A2E1B;
+  --muted:#B8A789; --amber:#FFC23C;
+  --sun:#FFC23C; --sun-soft:#4A3814; --sun-pale:#2E2512;
+  --orange:#FF9D42; --ember:#FF6B47; --deep:#E3B98C;
+}
+[data-product-theme="dark"] .cta,
+[data-product-theme="dark"] .auth-tab.on,
+[data-product-theme="dark"] .level-tag{ color:#1B1610; }
+[data-product-theme="dark"] .bank-card{ background:#2E2214; }
+[data-product-theme="dark"] .profile-avatar{ background:#2E2214; color:#FFC23C; }
+[data-product-theme="dark"] .grant-card.deep{ background:#2E2214; }
+
+/* ---- A few small new components for Enough for Businesses ---- */
+.link-box{background:var(--card);border:1.5px dashed var(--sun-soft);border-radius:14px;padding:14px;margin-top:14px}
+.link-box .url{font-family:var(--body);font-size:12.5px;font-weight:600;color:var(--amber);word-break:break-all}
+.grant-card{border:1px solid var(--line);background:var(--card);border-radius:18px;padding:16px;margin-top:14px}
+.grant-card.deep{background:var(--deep);border-color:var(--deep)}
+.grant-card.deep,.grant-card.deep .g-label{color:#FBE8C8}
+.grant-card .g-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.grant-card .g-label{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:700}
+.grant-card b.g-name{font-family:var(--display);font-size:16px;display:block;margin-top:2px}
+.grant-card .g-amt{font-family:var(--display);font-size:20px;font-weight:800;margin-top:10px}
+.stat-grid{display:flex;gap:10px;margin-top:14px}
+.stat-box{flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+.stat-box b{font-family:var(--display);font-size:16px;display:block}
+.stat-box span{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.status-chip{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;padding:4px 10px;border-radius:999px;text-transform:uppercase;letter-spacing:.03em}
+.status-chip.pending{background:var(--sun-pale);color:var(--amber)}
+.status-chip.active{background:var(--sun-soft);color:var(--amber)}
+.status-chip.closed{background:var(--line);color:var(--muted)}
+.invite-badge{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:18px}
+.invite-badge .inst-mark{width:44px;height:44px;border-radius:12px;background:var(--deep);color:var(--sun-pale);display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:16px;flex:none}
+
+/* ---- A few small new components for the P0 trust/safety and system-state screens ---- */
+.pin-dots{display:flex;gap:16px;justify-content:center;margin-top:36px}
+.pin-dot{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--line);background:var(--card)}
+.pin-dot.on{background:var(--orange);border-color:var(--orange)}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:auto}
+.key{height:54px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:19px;font-weight:700}
+.key.ghost{background:transparent;border:none}
+.otp-row{display:flex;gap:9px;margin-top:16px}
+.otp-box{flex:1;height:50px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:18px;font-weight:700}
+.otp-box.on{border-color:var(--orange)}
+.countdown{font-family:var(--display);font-size:28px;font-weight:800;text-align:center;margin-top:18px;color:var(--ember)}
+</style>
+
+</head>
+<body>
+  <h1 style="font-family:var(--display);font-size:20px;padding:24px 24px 0">New screens — light mode</h1>
+  <div class="board" style="padding:16px 24px 40px">
+      <div class="card">
+        <div class="card-head"><b>41 &middot; Account already registered</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="topbar"><div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div><div style="width:36px"></div></div>
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-bottom:26px">
+            <div class="warn-card">
+              <div class="w-icon" style="background:var(--ember)">!</div>
+              <h3>This BVN is already linked to an account</h3>
+              <p>We found an existing Enough account tied to this BVN. This usually means:</p>
+              <ul style="margin:10px 0 0;padding-left:18px;font-size:12px;line-height:1.6;color:var(--muted)">
+                <li>You've already signed up, maybe with a different email</li>
+                <li>A family member registered using your BVN by mistake</li>
+              </ul>
+            </div>
+            <div class="spacer"></div>
+            <button class="cta">Log in instead</button>
+            <button class="cta-outline" style="margin-top:10px">Contact support</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">What Screen 2's BVN check fails into when the BVN resolves fine but is already tied to an account &mdash; a conflict, not a verification problem like Screen 28.</p>
+      </div>
+      <div class="card">
+        <div class="card-head"><b>42 &middot; Your plan doesn't fit yet</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="topbar"><div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div><div style="width:36px"></div></div>
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-bottom:26px">
+            <h2 class="scr-h1" style="margin-top:4px">Your plan doesn't fit yet</h2>
+            <p class="scr-sub">What you told us adds up to more than your salary. Something has to give before we can build your plan.</p>
+            <div class="warn-card">
+              <div class="w-icon">!</div>
+              <h3>&#8358;30,000 over budget</h3>
+              <div class="warn-split">
+                <div><b>&#8358;480,000</b><span>Fixed costs &amp; people you support</span></div>
+                <div><b>&#8358;450,000</b><span>Your salary</span></div>
+              </div>
+              <p>Rent, Mum, and Transport alone come to more than you take home. Adjust one of them, or lower how strict your plan is.</p>
+            </div>
+            <div class="spacer"></div>
+            <button class="cta">Adjust the numbers</button>
+            <button class="cta-outline" style="margin-top:10px">Try a looser level instead</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">Screen 6 assumes the numbers always resolve &mdash; for lower-income users they often don't. This sits between Screen 4 and Screen 6, before a plan is built on numbers that don't work.</p>
+      </div>
+      <div class="card">
+        <div class="card-head"><b>35 &middot; Check before you send</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="topbar"><div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div><b style="font-family:var(--display);font-size:15px">Check before you send</b><div style="width:36px"></div></div>
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-bottom:26px">
+            <div class="kv-row" style="margin-top:4px"><span style="font-size:12.5px;color:var(--muted)">Food &rarr; new recipient</span></div>
+            <div class="amount-display" style="font-size:30px">&#8358;22,000</div>
+            <div class="warn-card">
+              <div class="w-icon">!</div>
+              <h3>First time paying this account</h3>
+              <p>You haven't sent money to this account before. Make sure the name and details are right before you continue.</p>
+            </div>
+            <div class="receipt" style="margin-top:14px">
+              <div class="receipt-row"><span>Account number</span><span>0123456789</span></div>
+              <div class="receipt-row"><span>Bank</span><span>GTBank</span></div>
+              <div class="receipt-row"><span>Recipient name</span><span>Shoprite Yaba Ltd</span></div>
+            </div>
+            <div class="spacer"></div>
+            <button class="cta">Continue</button>
+            <button class="cta-outline" style="margin-top:10px">Cancel</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">Extra friction only on a first-time, large-amount recipient &mdash; not every payment. A lightweight anti-fraud check, not a blocker.</p>
+      </div>
+      <div class="card">
+        <div class="card-head"><b>39 &middot; Edit a purpose's share</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="topbar"><div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div><b style="font-family:var(--display);font-size:15px">Edit your plan</b><div style="width:36px"></div></div>
+          <div class="scr-pad" style="padding-top:14px">
+            <p class="scr-sub">Adjust how much of every naira goes to each purpose. The rest rebalance automatically to add up to 100%.</p>
+            <div style="margin-top:14px">
+              <div class="plan-row"><span class="dot" style="background:var(--sun)"></span><div class="meta"><b>Rent fund</b><span>builds toward yearly rent</span></div><div class="amt" style="border-bottom:1px solid var(--line);padding-bottom:2px">25%</div></div>
+              <div class="plan-row"><span class="dot" style="background:var(--sun-soft)"></span><div class="meta"><b>Food and groceries</b></div><div class="amt" style="border-bottom:1px solid var(--line);padding-bottom:2px">15%</div></div>
+              <div class="plan-row"><span class="dot" style="background:var(--orange)"></span><div class="meta"><b>Mum</b></div><div class="amt" style="border-bottom:1px solid var(--line);padding-bottom:2px">10%</div></div>
+              <div class="plan-row"><span class="dot" style="background:var(--orange)"></span><div class="meta"><b>Transport</b></div><div class="amt" style="border-bottom:1px solid var(--line);padding-bottom:2px">9%</div></div>
+              <div class="plan-row"><span class="dot" style="background:var(--ember)"></span><div class="meta"><b>Eating out</b></div><div class="amt" style="border-bottom:1px solid var(--line);padding-bottom:2px">9%</div></div>
+              <div class="plan-row"><span class="dot" style="background:var(--deep)"></span><div class="meta"><b>Car savings</b><span>locked until goal</span></div><div class="amt" style="border-bottom:1px solid var(--line);padding-bottom:2px">12%</div></div>
+            </div>
+            <div class="spacer"></div>
+            <button class="cta">Save changes</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">Screen 14 shows the plan read-only; "Change level" there resets everything to a strictness preset. This is the missing middle &mdash; nudging one purpose without touching the rest.</p>
+      </div>
+      <div class="card">
+        <div class="card-head"><b>40 &middot; Add a new purpose</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="topbar"><div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div><b style="font-family:var(--display);font-size:15px">Add a new purpose</b><div style="width:36px"></div></div>
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-bottom:26px">
+            <p class="section-label" style="margin-top:4px">Name</p>
+            <div class="bank-card" style="padding:14px 16px"><p class="bk-val" style="opacity:.5">e.g. Vacation fund</p></div>
+            <p class="section-label" style="margin-top:18px">Take this share from</p>
+            <div class="chip-row"><span class="chip picked">Free to spend</span><span class="chip">Every purpose, evenly</span></div>
+            <p class="section-label">Share of every naira</p>
+            <div class="amount-display" style="font-size:28px">5%</div>
+            <p class="footnote">Everything else rebalances automatically so your purposes still add up to 100%.</p>
+            <div class="spacer"></div>
+            <button class="cta">Create purpose</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">The onboarding flow only builds the initial set once &mdash; this is how a new purpose gets added later, reached from the Plan tab.</p>
+      </div>
+      <div class="card">
+        <div class="card-head"><b>38 &middot; Change your PIN</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="topbar"><div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div><div style="width:36px"></div></div>
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-top:30px;padding-bottom:20px">
+            <h2 class="scr-h1" style="text-align:center">Enter your new PIN</h2>
+            <p class="scr-sub" style="text-align:center">You confirmed your current PIN. Choose a new 4-digit PIN to finish.</p>
+            <div class="pin-dots"><span class="pin-dot on"></span><span class="pin-dot on"></span><span class="pin-dot on"></span><span class="pin-dot"></span></div>
+            <div class="keypad">
+              <div class="key">1</div><div class="key">2</div><div class="key">3</div>
+              <div class="key">4</div><div class="key">5</div><div class="key">6</div>
+              <div class="key">7</div><div class="key">8</div><div class="key">9</div>
+              <div class="key ghost"></div><div class="key">0</div><div class="key ghost">&#9003;</div>
+            </div>
+          </div>
+        </div></div></div>
+        <p class="card-caption">Reached from Profile &middot; Security, for a user who remembers their current PIN &mdash; Screen 26's Reset path is only for a forgotten one, via OTP.</p>
+      </div>
+      <div class="card">
+        <div class="card-head"><b>57 &middot; Verify this sign-in</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="topbar"><div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div><div style="width:36px"></div></div>
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-bottom:26px">
+            <h2 class="scr-h1">Verify it's you</h2>
+            <p class="scr-sub">For your security, confirm this sign-in with the 6-digit code sent to the number ending in &bull;&bull;&bull;456.</p>
+            <p class="section-label" style="margin-top:26px">Enter the code</p>
+            <div class="otp-row"><div class="otp-box on">4</div><div class="otp-box on">1</div><div class="otp-box"></div><div class="otp-box"></div><div class="otp-box"></div><div class="otp-box"></div></div>
+            <p class="footnote" style="text-align:left;margin-top:10px">Didn't get it? Resend in 0:42</p>
+            <div class="spacer"></div>
+            <button class="cta">Continue</button>
+            <button class="cta-outline" style="margin-top:10px">Use my authenticator app instead</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">The proactive counterpart to Screen 29 &mdash; a step-up challenge at sign-in itself from an unrecognized device, not just an after-the-fact alert once you're already in.</p>
+      </div>
+      <div class="card">
+        <div class="card-head"><b>34 &middot; We couldn't confirm this recipient</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-top:10px;padding-bottom:26px">
+            <div class="success-wrap">
+              <div class="success-ring" style="background:var(--ember)"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></div>
+              <h2 class="scr-h1" style="margin-top:20px">We couldn't confirm this recipient</h2>
+              <p class="scr-sub">The account number and bank you entered didn't resolve to a name. Nothing has been sent.</p>
+              <div class="receipt">
+                <div class="receipt-row"><span>Reason</span><span>Account number not found at GTBank</span></div>
+                <div class="receipt-row"><span>Account number</span><span>0123456789</span></div>
+                <div class="receipt-row"><span>Bank</span><span>GTBank</span></div>
+              </div>
+            </div>
+            <div class="spacer"></div>
+            <button class="cta">Edit account details</button>
+            <button class="cta-outline" style="margin-top:10px">Cancel</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">A different failure than Screen 30 &mdash; a bad account number, not a funds problem. The fix is editing the details, not paying from elsewhere.</p>
+      </div>
+      <div class="card">
+        <div class="card-head"><b>37 &middot; Activity</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="topbar"><div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div><b style="font-family:var(--display);font-size:15px">Activity</b><div style="width:36px"></div></div>
+          <div class="scr-pad" style="padding-top:14px">
+            <p class="section-label">Today</p>
+            <div class="payee-row"><div class="payee-avatar" style="background:var(--sun-pale)">SY</div><div class="meta"><b>Shoprite Yaba Ltd</b><span>Food &middot; 2:14 PM</span></div><div class="last" style="color:var(--ink);font-weight:600">&#8722;&#8358;8,500</div></div>
+            <p class="section-label" style="margin-top:14px">Yesterday</p>
+            <div class="payee-row"><div class="payee-avatar" style="background:var(--sun-pale)">MA</div><div class="meta"><b>Mum</b><span>Family &middot; 11:02 AM</span></div><div class="last" style="color:var(--ink);font-weight:600">&#8722;&#8358;45,000</div></div>
+            <div class="payee-row"><div class="payee-avatar" style="background:var(--sun-soft)">+</div><div class="meta"><b>Salary &mdash; Reeve &amp; Co</b><span>Split into 8 purposes</span></div><div class="last" style="color:var(--amber);font-weight:600">+&#8358;450,000</div></div>
+            <p class="section-label" style="margin-top:14px">12 Oct</p>
+            <div class="payee-row"><div class="payee-avatar">GY</div><div class="meta"><b>FitLife Gym</b><span>Free to spend &middot; 9:30 AM</span></div><div class="last" style="color:var(--ink);font-weight:600">&#8722;&#8358;15,000</div></div>
+          </div>
+        </div></div></div>
+        <p class="card-caption">The screen Screen 32's single transaction detail has no list to be tapped from &mdash; reuses the Payees row pattern, now as a dated history.</p>
+      </div>
+      <div class="card">
+        <div class="card-head"><b>36 &middot; Pocket transfer failed</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-top:10px;padding-bottom:26px">
+            <div class="success-wrap">
+              <div class="success-ring" style="background:var(--ember)"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></div>
+              <h2 class="scr-h1" style="margin-top:20px">Pocket transfer failed</h2>
+              <p class="scr-sub">&#8358;20,000 from Housing to Food and groceries didn't go through.</p>
+              <div class="receipt">
+                <div class="receipt-row"><span>Reason</span><span>Housing is locked until its goal date</span></div>
+                <div class="receipt-row"><span>Housing unlocks</span><span>1 Mar</span></div>
+                <div class="receipt-row"><span>Available now</span><span>&#8358;0</span></div>
+              </div>
+            </div>
+            <div class="spacer"></div>
+            <button class="cta">Try a different pocket</button>
+            <button class="cta-outline" style="margin-top:10px">Cancel</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">The failure twin of Screens 47&ndash;49 &mdash; pocket-to-pocket moves can fail too, most often when the source pocket is locked toward a goal.</p>
+      </div>
+
+  </div>
+
+  <h1 style="font-family:var(--display);font-size:20px;padding:24px 24px 0">New screens — dark mode</h1>
+  <div class="board" style="padding:16px 24px 40px;background:#1B140C">
+      <div class="card">
+        <div class="card-head"><b>41 &middot; Account already registered</b><span class="badge new">New</span></div>
+        <div class="phone-shell" data-product-theme="dark"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="topbar"><div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div><div style="width:36px"></div></div>
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-bottom:26px">
+            <div class="warn-card">
+              <div class="w-icon" style="background:var(--ember)">!</div>
+              <h3>This BVN is already linked to an account</h3>
+              <p>We found an existing Enough account tied to this BVN. This usually means:</p>
+              <ul style="margin:10px 0 0;padding-left:18px;font-size:12px;line-height:1.6;color:var(--muted)">
+                <li>You've already signed up, maybe with a different email</li>
+                <li>A family member registered using your BVN by mistake</li>
+              </ul>
+            </div>
+            <div class="spacer"></div>
+            <button class="cta">Log in instead</button>
+            <button class="cta-outline" style="margin-top:10px">Contact support</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">What Screen 2's BVN check fails into when the BVN resolves fine but is already tied to an account &mdash; a conflict, not a verification problem like Screen 28.</p>
+      </div>
+      <div class="card">
+        <div class="card-head"><b>42 &middot; Your plan doesn't fit yet</b><span class="badge new">New</span></div>
+        <div class="phone-shell" data-product-theme="dark"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="topbar"><div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div><div style="width:36px"></div></div>
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-bottom:26px">
+            <h2 class="scr-h1" style="margin-top:4px">Your plan doesn't fit yet</h2>
+            <p class="scr-sub">What you told us adds up to more than your salary. Something has to give before we can build your plan.</p>
+            <div class="warn-card">
+              <div class="w-icon">!</div>
+              <h3>&#8358;30,000 over budget</h3>
+              <div class="warn-split">
+                <div><b>&#8358;480,000</b><span>Fixed costs &amp; people you support</span></div>
+                <div><b>&#8358;450,000</b><span>Your salary</span></div>
+              </div>
+              <p>Rent, Mum, and Transport alone come to more than you take home. Adjust one of them, or lower how strict your plan is.</p>
+            </div>
+            <div class="spacer"></div>
+            <button class="cta">Adjust the numbers</button>
+            <button class="cta-outline" style="margin-top:10px">Try a looser level instead</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">Screen 6 assumes the numbers always resolve &mdash; for lower-income users they often don't. This sits between Screen 4 and Screen 6, before a plan is built on numbers that don't work.</p>
+      </div>
+      <div class="card">
+        <div class="card-head"><b>35 &middot; Check before you send</b><span class="badge new">New</span></div>
+        <div class="phone-shell" data-product-theme="dark"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="topbar"><div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div><b style="font-family:var(--display);font-size:15px">Check before you send</b><div style="width:36px"></div></div>
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-bottom:26px">
+            <div class="kv-row" style="margin-top:4px"><span style="font-size:12.5px;color:var(--muted)">Food &rarr; new recipient</span></div>
+            <div class="amount-display" style="font-size:30px">&#8358;22,000</div>
+            <div class="warn-card">
+              <div class="w-icon">!</div>
+              <h3>First time paying this account</h3>
+              <p>You haven't sent money to this account before. Make sure the name and details are right before you continue.</p>
+            </div>
+            <div class="receipt" style="margin-top:14px">
+              <div class="receipt-row"><span>Account number</span><span>0123456789</span></div>
+              <div class="receipt-row"><span>Bank</span><span>GTBank</span></div>
+              <div class="receipt-row"><span>Recipient name</span><span>Shoprite Yaba Ltd</span></div>
+            </div>
+            <div class="spacer"></div>
+            <button class="cta">Continue</button>
+            <button class="cta-outline" style="margin-top:10px">Cancel</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">Extra friction only on a first-time, large-amount recipient &mdash; not every payment. A lightweight anti-fraud check, not a blocker.</p>
+      </div>
+      <div class="card">
+        <div class="card-head"><b>39 &middot; Edit a purpose's share</b><span class="badge new">New</span></div>
+        <div class="phone-shell" data-product-theme="dark"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="topbar"><div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div><b style="font-family:var(--display);font-size:15px">Edit your plan</b><div style="width:36px"></div></div>
+          <div class="scr-pad" style="padding-top:14px">
+            <p class="scr-sub">Adjust how much of every naira goes to each purpose. The rest rebalance automatically to add up to 100%.</p>
+            <div style="margin-top:14px">
+              <div class="plan-row"><span class="dot" style="background:var(--sun)"></span><div class="meta"><b>Rent fund</b><span>builds toward yearly rent</span></div><div class="amt" style="border-bottom:1px solid var(--line);padding-bottom:2px">25%</div></div>
+              <div class="plan-row"><span class="dot" style="background:var(--sun-soft)"></span><div class="meta"><b>Food and groceries</b></div><div class="amt" style="border-bottom:1px solid var(--line);padding-bottom:2px">15%</div></div>
+              <div class="plan-row"><span class="dot" style="background:var(--orange)"></span><div class="meta"><b>Mum</b></div><div class="amt" style="border-bottom:1px solid var(--line);padding-bottom:2px">10%</div></div>
+              <div class="plan-row"><span class="dot" style="background:var(--orange)"></span><div class="meta"><b>Transport</b></div><div class="amt" style="border-bottom:1px solid var(--line);padding-bottom:2px">9%</div></div>
+              <div class="plan-row"><span class="dot" style="background:var(--ember)"></span><div class="meta"><b>Eating out</b></div><div class="amt" style="border-bottom:1px solid var(--line);padding-bottom:2px">9%</div></div>
+              <div class="plan-row"><span class="dot" style="background:var(--deep)"></span><div class="meta"><b>Car savings</b><span>locked until goal</span></div><div class="amt" style="border-bottom:1px solid var(--line);padding-bottom:2px">12%</div></div>
+            </div>
+            <div class="spacer"></div>
+            <button class="cta">Save changes</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">Screen 14 shows the plan read-only; "Change level" there resets everything to a strictness preset. This is the missing middle &mdash; nudging one purpose without touching the rest.</p>
+      </div>
+      <div class="card">
+        <div class="card-head"><b>40 &middot; Add a new purpose</b><span class="badge new">New</span></div>
+        <div class="phone-shell" data-product-theme="dark"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="topbar"><div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div><b style="font-family:var(--display);font-size:15px">Add a new purpose</b><div style="width:36px"></div></div>
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-bottom:26px">
+            <p class="section-label" style="margin-top:4px">Name</p>
+            <div class="bank-card" style="padding:14px 16px"><p class="bk-val" style="opacity:.5">e.g. Vacation fund</p></div>
+            <p class="section-label" style="margin-top:18px">Take this share from</p>
+            <div class="chip-row"><span class="chip picked">Free to spend</span><span class="chip">Every purpose, evenly</span></div>
+            <p class="section-label">Share of every naira</p>
+            <div class="amount-display" style="font-size:28px">5%</div>
+            <p class="footnote">Everything else rebalances automatically so your purposes still add up to 100%.</p>
+            <div class="spacer"></div>
+            <button class="cta">Create purpose</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">The onboarding flow only builds the initial set once &mdash; this is how a new purpose gets added later, reached from the Plan tab.</p>
+      </div>
+      <div class="card">
+        <div class="card-head"><b>38 &middot; Change your PIN</b><span class="badge new">New</span></div>
+        <div class="phone-shell" data-product-theme="dark"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="topbar"><div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div><div style="width:36px"></div></div>
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-top:30px;padding-bottom:20px">
+            <h2 class="scr-h1" style="text-align:center">Enter your new PIN</h2>
+            <p class="scr-sub" style="text-align:center">You confirmed your current PIN. Choose a new 4-digit PIN to finish.</p>
+            <div class="pin-dots"><span class="pin-dot on"></span><span class="pin-dot on"></span><span class="pin-dot on"></span><span class="pin-dot"></span></div>
+            <div class="keypad">
+              <div class="key">1</div><div class="key">2</div><div class="key">3</div>
+              <div class="key">4</div><div class="key">5</div><div class="key">6</div>
+              <div class="key">7</div><div class="key">8</div><div class="key">9</div>
+              <div class="key ghost"></div><div class="key">0</div><div class="key ghost">&#9003;</div>
+            </div>
+          </div>
+        </div></div></div>
+        <p class="card-caption">Reached from Profile &middot; Security, for a user who remembers their current PIN &mdash; Screen 26's Reset path is only for a forgotten one, via OTP.</p>
+      </div>
+      <div class="card">
+        <div class="card-head"><b>57 &middot; Verify this sign-in</b><span class="badge new">New</span></div>
+        <div class="phone-shell" data-product-theme="dark"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="topbar"><div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div><div style="width:36px"></div></div>
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-bottom:26px">
+            <h2 class="scr-h1">Verify it's you</h2>
+            <p class="scr-sub">For your security, confirm this sign-in with the 6-digit code sent to the number ending in &bull;&bull;&bull;456.</p>
+            <p class="section-label" style="margin-top:26px">Enter the code</p>
+            <div class="otp-row"><div class="otp-box on">4</div><div class="otp-box on">1</div><div class="otp-box"></div><div class="otp-box"></div><div class="otp-box"></div><div class="otp-box"></div></div>
+            <p class="footnote" style="text-align:left;margin-top:10px">Didn't get it? Resend in 0:42</p>
+            <div class="spacer"></div>
+            <button class="cta">Continue</button>
+            <button class="cta-outline" style="margin-top:10px">Use my authenticator app instead</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">The proactive counterpart to Screen 29 &mdash; a step-up challenge at sign-in itself from an unrecognized device, not just an after-the-fact alert once you're already in.</p>
+      </div>
+      <div class="card">
+        <div class="card-head"><b>34 &middot; We couldn't confirm this recipient</b><span class="badge new">New</span></div>
+        <div class="phone-shell" data-product-theme="dark"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-top:10px;padding-bottom:26px">
+            <div class="success-wrap">
+              <div class="success-ring" style="background:var(--ember)"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></div>
+              <h2 class="scr-h1" style="margin-top:20px">We couldn't confirm this recipient</h2>
+              <p class="scr-sub">The account number and bank you entered didn't resolve to a name. Nothing has been sent.</p>
+              <div class="receipt">
+                <div class="receipt-row"><span>Reason</span><span>Account number not found at GTBank</span></div>
+                <div class="receipt-row"><span>Account number</span><span>0123456789</span></div>
+                <div class="receipt-row"><span>Bank</span><span>GTBank</span></div>
+              </div>
+            </div>
+            <div class="spacer"></div>
+            <button class="cta">Edit account details</button>
+            <button class="cta-outline" style="margin-top:10px">Cancel</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">A different failure than Screen 30 &mdash; a bad account number, not a funds problem. The fix is editing the details, not paying from elsewhere.</p>
+      </div>
+      <div class="card">
+        <div class="card-head"><b>37 &middot; Activity</b><span class="badge new">New</span></div>
+        <div class="phone-shell" data-product-theme="dark"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="topbar"><div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div><b style="font-family:var(--display);font-size:15px">Activity</b><div style="width:36px"></div></div>
+          <div class="scr-pad" style="padding-top:14px">
+            <p class="section-label">Today</p>
+            <div class="payee-row"><div class="payee-avatar" style="background:var(--sun-pale)">SY</div><div class="meta"><b>Shoprite Yaba Ltd</b><span>Food &middot; 2:14 PM</span></div><div class="last" style="color:var(--ink);font-weight:600">&#8722;&#8358;8,500</div></div>
+            <p class="section-label" style="margin-top:14px">Yesterday</p>
+            <div class="payee-row"><div class="payee-avatar" style="background:var(--sun-pale)">MA</div><div class="meta"><b>Mum</b><span>Family &middot; 11:02 AM</span></div><div class="last" style="color:var(--ink);font-weight:600">&#8722;&#8358;45,000</div></div>
+            <div class="payee-row"><div class="payee-avatar" style="background:var(--sun-soft)">+</div><div class="meta"><b>Salary &mdash; Reeve &amp; Co</b><span>Split into 8 purposes</span></div><div class="last" style="color:var(--amber);font-weight:600">+&#8358;450,000</div></div>
+            <p class="section-label" style="margin-top:14px">12 Oct</p>
+            <div class="payee-row"><div class="payee-avatar">GY</div><div class="meta"><b>FitLife Gym</b><span>Free to spend &middot; 9:30 AM</span></div><div class="last" style="color:var(--ink);font-weight:600">&#8722;&#8358;15,000</div></div>
+          </div>
+        </div></div></div>
+        <p class="card-caption">The screen Screen 32's single transaction detail has no list to be tapped from &mdash; reuses the Payees row pattern, now as a dated history.</p>
+      </div>
+
+  </div>
+</body>
+</html>
