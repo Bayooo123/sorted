@@ -168,11 +168,35 @@ enum KycRequestStatus {
   rejected
 }
 
+// Which flow a KycRequest came from — "professional" is the original
+// gig-marketplace trust check (the only kind until this field existed,
+// hence its default below); "enough_identity" is submitted alongside
+// Enough's BVN step (EnoughAccountsService.submitIdentity), reusing this
+// same table and the existing admin/kyc/* review queue rather than a
+// parallel one.
+enum KycPurpose {
+  professional
+  enough_identity
+}
+
+// The Nigerian ID types the Enough design offers at the identity-document
+// step (ID card / Passport / NIN slip) — only set when purpose is
+// enough_identity; a professional's documentBase64 is a free-form upload
+// with no fixed type, per the existing ApplyKycDto.
+enum KycDocumentType {
+  nin_slip
+  passport
+  drivers_license
+  voters_card
+}
+
 model KycRequest {
   id             String           @id @default(cuid())
   userId         String
   user           User             @relation(fields: [userId], references: [id])
   documentBase64 String // data URI — photo/ID uploaded for manual review
+  documentType   KycDocumentType? // only set for purpose = enough_identity
+  purpose        KycPurpose       @default(professional)
   note           String?
   status         KycRequestStatus @default(pending)
   reviewNote     String?
@@ -180,6 +204,7 @@ model KycRequest {
   createdAt      DateTime         @default(now())
 
   @@index([userId])
+  @@index([purpose, status])
 }
 
 // PLAN.md "Individual vs business accounts" — populated only when
