@@ -462,27 +462,87 @@ img{max-width:100%}
           <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-bottom:26px">
             <p class="eyebrow">Step 2 of 4</p>
             <h2 class="scr-h1">How strict do you want to be?</h2>
-            <p class="scr-sub">Set your limits now, while you're calm. Tighten anytime.</p>
+            <p class="scr-sub">Set your limits now, while you're calm. Tighten anytime &mdash; loosening takes a full cycle.</p>
 
             <div class="level-card">
-              <div class="level-top"><b>Flexible</b><div class="check-circle"></div></div>
-              <p class="level-desc">Move money between purposes anytime, pay any account.</p>
+              <div class="level-top"><b>Beginner</b><div class="check-circle"></div></div>
+              <p class="level-desc">Move money between pockets instantly, any time, no fee.</p>
             </div>
             <div class="level-card picked">
-              <div class="level-top"><b>Balanced</b><div style="display:flex;align-items:center;gap:8px"><span class="level-tag">Most chosen</span><div class="check-circle on"></div></div></div>
-              <p class="level-desc">Short pauses before you break your own plan.</p>
+              <div class="level-top"><b>Intermediate</b><div style="display:flex;align-items:center;gap:8px"><span class="level-tag">Most chosen</span><div class="check-circle on"></div></div></div>
+              <p class="level-desc">3-day hold to move money early, plus a 2% fee.</p>
             </div>
             <div class="level-card">
-              <div class="level-top"><b>Strict</b><div class="check-circle"></div></div>
-              <p class="level-desc">Saved payees only, 24-hour wait to unlock anything.</p>
+              <div class="level-top"><b>Hardcore</b><div class="check-circle"></div></div>
+              <p class="level-desc">5-day hold to move money early, plus a 3% fee.</p>
             </div>
 
             <div class="spacer"></div>
             <button class="cta">Continue</button>
           </div>
         </div></div></div>
-        <p class="card-caption">Same three levels as the landing page, Balanced pre-selected as the recommended default.</p>
+        <p class="card-caption">Flexible/Balanced/Strict renamed to the discipline-plan names (Screen 58 explains them), with the actual mechanic written out instead of mood copy.</p>
       </div>
+<!-- SCREEN NEW-58 -->
+      <div class="card">
+        <div class="card-head"><b>58 &middot; Financial discipline plans</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="topbar">
+            <div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div>
+            <div class="dots"><i class="on"></i><i></i><i></i><i></i></div>
+          </div>
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-bottom:26px">
+            <p class="eyebrow">Before you choose</p>
+            <h2 class="scr-h1">Three plans, three levels of discipline</h2>
+            <p class="scr-sub">Moving money between your own pockets is always allowed &mdash; these plans just decide how easy that is to do on impulse.</p>
+
+            <div style="margin-top:20px">
+              <div class="plan-row"><span class="dot" style="background:var(--sun)"></span><div class="meta"><b>Beginner</b><span>Instant, no fee, any time</span></div></div>
+              <div class="plan-row"><span class="dot" style="background:var(--orange)"></span><div class="meta"><b>Intermediate</b><span>3-day hold &middot; 2% fee</span></div></div>
+              <div class="plan-row"><span class="dot" style="background:var(--ember)"></span><div class="meta"><b>Hardcore</b><span>5-day hold &middot; 3% fee</span></div></div>
+            </div>
+            <p class="reassure">The friction is the point &mdash; the harder the plan, the less tempting it is to raid a pocket you set aside for something else.</p>
+
+            <div class="spacer"></div>
+            <button class="cta">Choose your plan</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">Plain comparison before any commitment &mdash; leads straight into Screen 5.</p>
+      </div>
+
+<!-- SCREEN NEW-59 -->
+      <div class="card">
+        <div class="card-head"><b>59 &middot; Plan rules</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas" style="position:relative">
+          <div style="position:absolute;inset:0;background:rgba(43,27,14,.45)"></div>
+          <div style="position:absolute;left:16px;right:16px;bottom:16px;background:var(--card);border-radius:20px;padding:22px;box-shadow:0 -8px 28px rgba(0,0,0,.18)">
+            <h3 style="font-family:var(--display);font-size:18px">Hardcore &mdash; here's what applies</h3>
+            <ul style="margin:14px 0 0;padding-left:18px;font-size:13px;line-height:1.7;color:var(--muted)">
+              <li>Moves between pockets take <b style="color:var(--ink)">5 days</b> to land</li>
+              <li>A <b style="color:var(--ink)">3% fee</b> applies to every move</li>
+              <li>You can't switch to Beginner for 30 days once you confirm</li>
+            </ul>
+            <button class="cta" style="margin-top:18px">OK</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">Appears the moment a plan card is tapped, before anything is confirmed &mdash; shown here for Hardcore, the most restrictive case.</p>
+      </div>
+
+<!-- SCREEN NEW-60 -->
+      <div class="card">
+        <div class="card-head"><b>60 &middot; 30-day commitment</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas" style="position:relative">
+          <div style="position:absolute;inset:0;background:rgba(43,27,14,.45)"></div>
+          <div style="position:absolute;left:16px;right:16px;bottom:16px;background:var(--card);border-radius:20px;padding:22px;box-shadow:0 -8px 28px rgba(0,0,0,.18)">
+            <h3 style="font-family:var(--display);font-size:18px">You're on Hardcore for the next 30 days</h3>
+            <p style="font-size:13px;color:var(--muted);margin-top:10px;line-height:1.6">Once confirmed, you can't move to Beginner until this cycle ends on 14 Jan. Beginner users can move up at any time &mdash; once you're on Hardcore or Intermediate, you're committed for the month.</p>
+            <button class="cta" style="margin-top:18px">Confirm Hardcore</button>
+            <button class="cta-outline" style="margin-top:10px">Go back</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">Tapping OK on Screen 59 leads straight here &mdash; the actual lock-in moment, with the exact date it ends.</p>
+      </div>
+
 
 
 <!-- SCREEN 3 -->
@@ -643,7 +703,7 @@ img{max-width:100%}
             <button class="cta-outline" style="margin-top:10px">Edit amount instead</button>
           </div>
         </div></div></div>
-        <p class="card-caption">The Balanced-level mechanic already named on the landing page ("Over a cap? Top up from free money") — never a hard block, but never silent either.</p>
+        <p class="card-caption">The Intermediate-level mechanic already named on the landing page ("Over a cap? Top up from free money") — never a hard block, but never silent either.</p>
       </div>
 
 
@@ -776,7 +836,7 @@ img{max-width:100%}
         <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
           <div class="scr-pad" style="padding-top:20px">
             <div class="kv-row" style="margin-top:0"><h2 class="scr-h1" style="font-size:22px;margin-top:0">Your plan</h2><span class="edit-pill">Change level</span></div>
-            <p class="scr-sub">Balanced · ₦450,000 a month · next payday 25 Nov</p>
+            <p class="scr-sub">Intermediate · ₦450,000 a month · next payday 25 Nov</p>
 
             <div style="margin-top:18px">
               <div class="plan-row"><span class="dot" style="background:var(--sun)"></span><div class="meta"><b>Rent fund</b><span>25% · builds toward yearly rent</span></div><div class="amt">₦112,500</div></div>
@@ -843,7 +903,7 @@ img{max-width:100%}
             <div class="settings-row"><div><div class="label">Locked to this phone</div><div class="sub">New device needs full verification</div></div><div class="toggle on"><i></i></div></div>
 
             <p class="section-label">Plan</p>
-            <div class="settings-row"><div class="label">Strictness level</div><span class="edit-pill">Balanced</span></div>
+            <div class="settings-row"><div class="label">Strictness level</div><span class="edit-pill">Intermediate</span></div>
             <div class="settings-row"><div class="label">Payday</div><span style="font-size:13px;color:var(--muted)">25th of each month</span></div>
 
             <div class="logout-row">Log out</div>
@@ -899,6 +959,25 @@ img{max-width:100%}
           </div>
         </div></div></div>
         <p class="card-caption">The onboarding flow only builds the initial set once &mdash; this is how a new purpose gets added later, reached from the Plan tab.</p>
+      </div>
+
+<!-- SCREEN NEW-61 -->
+      <div class="card">
+        <div class="card-head"><b>61 &middot; Can't switch to Beginner yet</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="topbar"><div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div><div style="width:36px"></div></div>
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-bottom:26px">
+            <div class="warn-card">
+              <div class="w-icon">!</div>
+              <h3>Not yet &mdash; 12 days left</h3>
+              <p>You chose Hardcore on 14 Dec, so Beginner isn't available until 14 Jan. You can still move to Intermediate any time before then.</p>
+            </div>
+            <div class="spacer"></div>
+            <button class="cta">Switch to Intermediate instead</button>
+            <button class="cta-outline" style="margin-top:10px">Got it</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">What happens if they try to pick Beginner mid-lock from the Plan tab &mdash; Hardcore&rarr;Intermediate assumed to stay open even while Beginner is blocked.</p>
       </div>
 
     </div>
@@ -1447,27 +1526,87 @@ img{max-width:100%}
           <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-bottom:26px">
             <p class="eyebrow">Step 2 of 4</p>
             <h2 class="scr-h1">How strict do you want to be?</h2>
-            <p class="scr-sub">Set your limits now, while you're calm. Tighten anytime.</p>
+            <p class="scr-sub">Set your limits now, while you're calm. Tighten anytime &mdash; loosening takes a full cycle.</p>
 
             <div class="level-card">
-              <div class="level-top"><b>Flexible</b><div class="check-circle"></div></div>
-              <p class="level-desc">Move money between purposes anytime, pay any account.</p>
+              <div class="level-top"><b>Beginner</b><div class="check-circle"></div></div>
+              <p class="level-desc">Move money between pockets instantly, any time, no fee.</p>
             </div>
             <div class="level-card picked">
-              <div class="level-top"><b>Balanced</b><div style="display:flex;align-items:center;gap:8px"><span class="level-tag">Most chosen</span><div class="check-circle on"></div></div></div>
-              <p class="level-desc">Short pauses before you break your own plan.</p>
+              <div class="level-top"><b>Intermediate</b><div style="display:flex;align-items:center;gap:8px"><span class="level-tag">Most chosen</span><div class="check-circle on"></div></div></div>
+              <p class="level-desc">3-day hold to move money early, plus a 2% fee.</p>
             </div>
             <div class="level-card">
-              <div class="level-top"><b>Strict</b><div class="check-circle"></div></div>
-              <p class="level-desc">Saved payees only, 24-hour wait to unlock anything.</p>
+              <div class="level-top"><b>Hardcore</b><div class="check-circle"></div></div>
+              <p class="level-desc">5-day hold to move money early, plus a 3% fee.</p>
             </div>
 
             <div class="spacer"></div>
             <button class="cta">Continue</button>
           </div>
         </div></div></div>
-        <p class="card-caption">Same three levels as the landing page, Balanced pre-selected as the recommended default.</p>
+        <p class="card-caption">Flexible/Balanced/Strict renamed to the discipline-plan names (Screen 58 explains them), with the actual mechanic written out instead of mood copy.</p>
       </div>
+<!-- SCREEN NEW-58 (dark) -->
+      <div class="card">
+        <div class="card-head"><b>58 &middot; Financial discipline plans</b><span class="badge new">New</span></div>
+        <div class="phone-shell" data-product-theme="dark"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="topbar">
+            <div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div>
+            <div class="dots"><i class="on"></i><i></i><i></i><i></i></div>
+          </div>
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-bottom:26px">
+            <p class="eyebrow">Before you choose</p>
+            <h2 class="scr-h1">Three plans, three levels of discipline</h2>
+            <p class="scr-sub">Moving money between your own pockets is always allowed &mdash; these plans just decide how easy that is to do on impulse.</p>
+
+            <div style="margin-top:20px">
+              <div class="plan-row"><span class="dot" style="background:var(--sun)"></span><div class="meta"><b>Beginner</b><span>Instant, no fee, any time</span></div></div>
+              <div class="plan-row"><span class="dot" style="background:var(--orange)"></span><div class="meta"><b>Intermediate</b><span>3-day hold &middot; 2% fee</span></div></div>
+              <div class="plan-row"><span class="dot" style="background:var(--ember)"></span><div class="meta"><b>Hardcore</b><span>5-day hold &middot; 3% fee</span></div></div>
+            </div>
+            <p class="reassure">The friction is the point &mdash; the harder the plan, the less tempting it is to raid a pocket you set aside for something else.</p>
+
+            <div class="spacer"></div>
+            <button class="cta">Choose your plan</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">Plain comparison before any commitment &mdash; leads straight into Screen 5.</p>
+      </div>
+
+<!-- SCREEN NEW-59 (dark) -->
+      <div class="card">
+        <div class="card-head"><b>59 &middot; Plan rules</b><span class="badge new">New</span></div>
+        <div class="phone-shell" data-product-theme="dark"><div class="screen-viewport"><div class="screen-canvas" style="position:relative">
+          <div style="position:absolute;inset:0;background:rgba(43,27,14,.45)"></div>
+          <div style="position:absolute;left:16px;right:16px;bottom:16px;background:var(--card);border-radius:20px;padding:22px;box-shadow:0 -8px 28px rgba(0,0,0,.18)">
+            <h3 style="font-family:var(--display);font-size:18px">Hardcore &mdash; here's what applies</h3>
+            <ul style="margin:14px 0 0;padding-left:18px;font-size:13px;line-height:1.7;color:var(--muted)">
+              <li>Moves between pockets take <b style="color:var(--ink)">5 days</b> to land</li>
+              <li>A <b style="color:var(--ink)">3% fee</b> applies to every move</li>
+              <li>You can't switch to Beginner for 30 days once you confirm</li>
+            </ul>
+            <button class="cta" style="margin-top:18px">OK</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">Appears the moment a plan card is tapped, before anything is confirmed &mdash; shown here for Hardcore, the most restrictive case.</p>
+      </div>
+
+<!-- SCREEN NEW-60 (dark) -->
+      <div class="card">
+        <div class="card-head"><b>60 &middot; 30-day commitment</b><span class="badge new">New</span></div>
+        <div class="phone-shell" data-product-theme="dark"><div class="screen-viewport"><div class="screen-canvas" style="position:relative">
+          <div style="position:absolute;inset:0;background:rgba(43,27,14,.45)"></div>
+          <div style="position:absolute;left:16px;right:16px;bottom:16px;background:var(--card);border-radius:20px;padding:22px;box-shadow:0 -8px 28px rgba(0,0,0,.18)">
+            <h3 style="font-family:var(--display);font-size:18px">You're on Hardcore for the next 30 days</h3>
+            <p style="font-size:13px;color:var(--muted);margin-top:10px;line-height:1.6">Once confirmed, you can't move to Beginner until this cycle ends on 14 Jan. Beginner users can move up at any time &mdash; once you're on Hardcore or Intermediate, you're committed for the month.</p>
+            <button class="cta" style="margin-top:18px">Confirm Hardcore</button>
+            <button class="cta-outline" style="margin-top:10px">Go back</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">Tapping OK on Screen 59 leads straight here &mdash; the actual lock-in moment, with the exact date it ends.</p>
+      </div>
+
 
 <div class="card">
         <div class="card-head"><b>6 · Building your plan</b><span class="badge new">New</span></div>
@@ -1603,7 +1742,7 @@ img{max-width:100%}
             <button class="cta-outline" style="margin-top:10px">Edit amount instead</button>
           </div>
         </div></div></div>
-        <p class="card-caption">The Balanced-level mechanic already named on the landing page ("Over a cap? Top up from free money") — never a hard block, but never silent either.</p>
+        <p class="card-caption">The Intermediate-level mechanic already named on the landing page ("Over a cap? Top up from free money") — never a hard block, but never silent either.</p>
       </div>
 
 <div class="card">
@@ -1727,7 +1866,7 @@ img{max-width:100%}
         <div class="phone-shell" data-product-theme="dark"><div class="screen-viewport"><div class="screen-canvas">
           <div class="scr-pad" style="padding-top:20px">
             <div class="kv-row" style="margin-top:0"><h2 class="scr-h1" style="font-size:22px;margin-top:0">Your plan</h2><span class="edit-pill">Change level</span></div>
-            <p class="scr-sub">Balanced · ₦450,000 a month · next payday 25 Nov</p>
+            <p class="scr-sub">Intermediate · ₦450,000 a month · next payday 25 Nov</p>
 
             <div style="margin-top:18px">
               <div class="plan-row"><span class="dot" style="background:var(--sun)"></span><div class="meta"><b>Rent fund</b><span>25% · builds toward yearly rent</span></div><div class="amt">₦112,500</div></div>
@@ -1790,7 +1929,7 @@ img{max-width:100%}
             <div class="settings-row"><div><div class="label">Locked to this phone</div><div class="sub">New device needs full verification</div></div><div class="toggle on"><i></i></div></div>
 
             <p class="section-label">Plan</p>
-            <div class="settings-row"><div class="label">Strictness level</div><span class="edit-pill">Balanced</span></div>
+            <div class="settings-row"><div class="label">Strictness level</div><span class="edit-pill">Intermediate</span></div>
             <div class="settings-row"><div class="label">Payday</div><span style="font-size:13px;color:var(--muted)">25th of each month</span></div>
 
             <div class="logout-row">Log out</div>
@@ -1846,6 +1985,25 @@ img{max-width:100%}
           </div>
         </div></div></div>
         <p class="card-caption">The onboarding flow only builds the initial set once &mdash; this is how a new purpose gets added later, reached from the Plan tab.</p>
+      </div>
+
+<!-- SCREEN NEW-61 (dark) -->
+      <div class="card">
+        <div class="card-head"><b>61 &middot; Can't switch to Beginner yet</b><span class="badge new">New</span></div>
+        <div class="phone-shell" data-product-theme="dark"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="topbar"><div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div><div style="width:36px"></div></div>
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-bottom:26px">
+            <div class="warn-card">
+              <div class="w-icon">!</div>
+              <h3>Not yet &mdash; 12 days left</h3>
+              <p>You chose Hardcore on 14 Dec, so Beginner isn't available until 14 Jan. You can still move to Intermediate any time before then.</p>
+            </div>
+            <div class="spacer"></div>
+            <button class="cta">Switch to Intermediate instead</button>
+            <button class="cta-outline" style="margin-top:10px">Got it</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">What happens if they try to pick Beginner mid-lock from the Plan tab &mdash; Hardcore&rarr;Intermediate assumed to stay open even while Beginner is blocked.</p>
       </div>
 
     </div>
@@ -2378,8 +2536,20 @@ img{max-width:100%}
               <div><b>Michael Adeyemi</b><span>michael@gtlaw.ng</span></div>
             </div>
 
+            <div class="stat-grid" style="margin-top:18px">
+              <div class="stat-box"><b>&#8358;2,430,000</b><span>Total deposited</span></div>
+              <div class="stat-box"><b>&#8358;540,000</b><span>Total saved</span></div>
+            </div>
+
             <p class="section-label">Personal details</p>
             <div class="input-line"><label>Date of birth</label><div class="val">15 Apr 1991</div></div>
+            <div class="input-line">
+              <label>Account number</label>
+              <div class="val" style="display:flex;align-items:center;justify-content:space-between">
+                <span>8301224456</span>
+                <span class="edit-pill">Copy</span>
+              </div>
+            </div>
             <div class="input-line">
               <label>BVN</label>
               <div class="val" style="display:flex;align-items:center;justify-content:space-between">
@@ -2394,7 +2564,7 @@ img{max-width:100%}
             <div class="settings-row"><div><div class="label">Locked to this phone</div><div class="sub">New device needs full verification</div></div><div class="toggle on"><i></i></div></div>
 
             <p class="section-label">Plan</p>
-            <div class="settings-row"><div class="label">Strictness level</div><span class="edit-pill">Balanced</span></div>
+            <div class="settings-row"><div class="label">Strictness level</div><span class="edit-pill">Intermediate</span></div>
             <div class="settings-row"><div class="label">Payday</div><span style="font-size:13px;color:var(--muted)">25th of each month</span></div>
 
             <div class="logout-row">Log out</div>
@@ -2407,7 +2577,7 @@ img{max-width:100%}
             <div class="nav-item active"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>Profile</div>
           </div>
         </div></div></div>
-        <p class="card-caption">A fuller Profile than Screen 16 &mdash; adds the photo, date of birth and masked BVN the PRD calls for. Security/Plan settings carry over unchanged. "Reveal" leads to Screen 54.</p>
+        <p class="card-caption">Adds account number (with copy) and two money stats &mdash; total deposited and total saved &mdash; so Profile actually tells you about your money, not just security and identity. "Reveal" leads to Screen 54.</p>
       </div>
 
       <div class="card">
@@ -2426,6 +2596,69 @@ img{max-width:100%}
           </div>
         </div></div></div>
         <p class="card-caption">Same PIN gate as any money-movement screen (Screen 25) &mdash; a BVN is sensitive enough to protect the same way. Success reveals it inline on Screen 53, not a separate screen.</p>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="group">
+    <div class="group-head"><h2>Dark mode &mdash; P1 &mdash; Profile</h2><span>Added alongside the Profile money-stats update &mdash; the only P1 group with a dark variant</span></div>
+    <div class="board">
+
+        <div class="card-head"><b>53 &middot; Profile</b><span class="badge new">New</span></div>
+        <div class="phone-shell" data-product-theme="dark"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="scr-pad" style="padding-top:20px">
+            <div class="profile-top">
+              <div class="profile-avatar" style="position:relative">M
+                <div style="position:absolute;bottom:-2px;right:-2px;width:20px;height:20px;border-radius:50%;background:var(--orange);display:flex;align-items:center;justify-content:center;border:2px solid var(--ground)">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7l1.5-3h5L16 7"/><circle cx="12" cy="13.5" r="3.2"/></svg>
+                </div>
+              </div>
+              <div><b>Michael Adeyemi</b><span>michael@gtlaw.ng</span></div>
+            </div>
+
+            <div class="stat-grid" style="margin-top:18px">
+              <div class="stat-box"><b>&#8358;2,430,000</b><span>Total deposited</span></div>
+              <div class="stat-box"><b>&#8358;540,000</b><span>Total saved</span></div>
+            </div>
+
+            <p class="section-label">Personal details</p>
+            <div class="input-line"><label>Date of birth</label><div class="val">15 Apr 1991</div></div>
+            <div class="input-line">
+              <label>Account number</label>
+              <div class="val" style="display:flex;align-items:center;justify-content:space-between">
+                <span>8301224456</span>
+                <span class="edit-pill">Copy</span>
+              </div>
+            </div>
+            <div class="input-line">
+              <label>BVN</label>
+              <div class="val" style="display:flex;align-items:center;justify-content:space-between">
+                <span>&bull;&bull;&bull;&bull;&bull;&bull;&bull;43</span>
+                <span class="edit-pill">Reveal</span>
+              </div>
+            </div>
+
+            <p class="section-label">Security</p>
+            <div class="settings-row"><div><div class="label">Freeze account</div><div class="sub">Instantly lock, from here, anytime</div></div><div class="toggle"><i></i></div></div>
+            <div class="settings-row"><div><div class="label">Instant alerts</div><div class="sub">Every deposit, payment and login</div></div><div class="toggle on"><i></i></div></div>
+            <div class="settings-row"><div><div class="label">Locked to this phone</div><div class="sub">New device needs full verification</div></div><div class="toggle on"><i></i></div></div>
+
+            <p class="section-label">Plan</p>
+            <div class="settings-row"><div class="label">Strictness level</div><span class="edit-pill">Intermediate</span></div>
+            <div class="settings-row"><div class="label">Payday</div><span style="font-size:13px;color:var(--muted)">25th of each month</span></div>
+
+            <div class="logout-row">Log out</div>
+          </div>
+          <div class="spacer"></div>
+          <div class="bottom-nav">
+            <div class="nav-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11l8-7 8 7v9H4z"/></svg>Home</div>
+            <div class="nav-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3h10v18l-5-3-5 3z"/></svg>Plan</div>
+            <div class="nav-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3"/><path d="M2 20c0-3.3 3-6 7-6s7 2.7 7 6M16 11a3 3 0 1 0 0-6M22 20c0-2.6-2-4.8-5-5.6"/></svg>Payees</div>
+            <div class="nav-item active"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>Profile</div>
+          </div>
+        </div></div></div>
+        <p class="card-caption">Dark-mode twin, added alongside the Profile money-stats update &mdash; the rest of P1 intentionally has no dark variants, this one does because it was asked for directly.</p>
       </div>
 
     </div>
@@ -2473,6 +2706,33 @@ img{max-width:100%}
           </div>
         </div></div></div>
         <p class="card-caption">Deposited, payments made, and the 2% default fees paid (Screens 48/49) &mdash; plus which pocket worked hardest and which one barely moved.</p>
+      </div>
+
+<!-- SCREEN NEW-62 -->
+      <div class="card">
+        <div class="card-head"><b>62 &middot; Your discipline scorecard</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="scr-pad" style="padding-top:20px">
+            <h2 class="scr-h1" style="font-size:22px">Your December scorecard</h2>
+            <p class="scr-sub">A month on Hardcore. Here's how it went.</p>
+
+            <div class="stat-grid" style="margin-top:18px">
+              <div class="stat-box"><b>2</b><span>Pocket moves</span></div>
+              <div class="stat-box"><b>&#8358;1,200</b><span>Fees paid</span></div>
+              <div class="stat-box"><b>26/28</b><span>Days untouched</span></div>
+            </div>
+
+            <div class="level-card picked" style="margin-top:18px">
+              <div class="level-top"><b>Steady hand</b><span class="level-tag">Earned</span></div>
+              <p class="level-desc">You only moved money twice all month on the strictest plan &mdash; that's real discipline.</p>
+            </div>
+
+            <div class="spacer"></div>
+            <button class="cta">Keep going on Hardcore</button>
+            <button class="cta-outline" style="margin-top:10px">See full month in review</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">Complements Screens 55/56 with plan-specific bragging rights &mdash; reuses the stat-box and level-card components rather than inventing new ones. No dark variant, matching the rest of P1.</p>
       </div>
 
     </div>
