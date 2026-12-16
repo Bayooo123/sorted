@@ -496,7 +496,7 @@ footer.foot{text-align:center;padding:30px 0;font-size:13px;color:var(--muted)}
   var activeTab = 'home';
   var activeUi = {
     allocatingPurposeId: null, showCreateForm: false, pinMode: null, planPreview: null,
-    viewingTranchesId: null, trancheData: null, unlockingTrancheId: null, editingScheduleId: null,
+    viewingTranchesId: null, trancheData: null, unlockingTrancheId: null, editingScheduleId: null, addingId: false,
   };
 
   var TABS = [['home', 'Home'], ['savings', 'Savings'], ['payment', 'Pay'], ['history', 'History'], ['profile', 'Profile']];
@@ -1054,7 +1054,7 @@ footer.foot{text-align:center;padding:30px 0;font-size:13px;color:var(--muted)}
       '</div>';
   }
 
-  function renderProfileTab(view, me, bannerError) {
+  function renderProfileTab(view, me, bannerError, idDocError) {
     var el = document.getElementById('tab-content');
     var pinMode = activeUi.pinMode;
     el.innerHTML =
@@ -1063,6 +1063,20 @@ footer.foot{text-align:center;padding:30px 0;font-size:13px;color:var(--muted)}
       '<p class="balance-label">Email</p><p style="margin:2px 0 14px;font-size:16px">' + escapeHtml(me.email || '') + '</p>' +
       '<p class="balance-label">Phone</p><p style="margin:2px 0 14px;font-size:16px">' + escapeHtml(me.phone || '') + '</p>' +
       '<p class="balance-label">State</p><p style="margin:2px 0 0;font-size:16px">' + escapeHtml(me.state || '') + '</p>' +
+      '</div>' +
+      '<div class="card">' +
+      '<p class="balance-label" style="margin-bottom:10px">ID number</p>' +
+      (activeUi.addingId
+        ? '<p class="hint" style="margin:0 0 10px">Not required to use Enough — this raises your transfer and balance limits. No document photo needed, just the number.</p>' +
+          (idDocError ? '<div class="banner error">' + escapeHtml(idDocError) + '</div>' : '') +
+          '<label for="id-doc-type">ID type</label>' +
+          '<select id="id-doc-type"><option value="nin_slip">NIN slip</option><option value="passport">Passport</option><option value="drivers_license">Driver\'s license</option><option value="voters_card">Voter\'s card</option></select>' +
+          '<label for="id-doc-number">ID number</label><input id="id-doc-number" autocomplete="off">' +
+          '<div class="btn-small-row">' +
+            '<button type="button" class="btn btn-small btn-primary-small" id="save-id-doc-btn">Add ID number</button>' +
+            '<button type="button" class="btn btn-small btn-ghost-small" id="cancel-id-doc-btn">Cancel</button>' +
+          '</div>'
+        : '<p class="sub" style="margin:0 0 10px">Optional — raises your transfer and balance limits.</p><button type="button" class="btn btn-primary" id="add-id-doc-btn">Add ID number</button>') +
       '</div>' +
       '<div class="card">' +
       '<p class="balance-label" style="margin-bottom:10px">Describe yourself</p>' +
@@ -1142,6 +1156,27 @@ footer.foot{text-align:center;padding:30px 0;font-size:13px;color:var(--muted)}
       });
     }
 
+    var addIdBtn = document.getElementById('add-id-doc-btn');
+    if (addIdBtn) addIdBtn.addEventListener('click', function () { activeUi.addingId = true; renderProfileTab(view, me); });
+    var cancelIdBtn = document.getElementById('cancel-id-doc-btn');
+    if (cancelIdBtn) cancelIdBtn.addEventListener('click', function () { activeUi.addingId = false; renderProfileTab(view, me); });
+    var saveIdBtn = document.getElementById('save-id-doc-btn');
+    if (saveIdBtn) {
+      saveIdBtn.addEventListener('click', function () {
+        var documentNumber = document.getElementById('id-doc-number').value.trim();
+        if (documentNumber.length < 4) { renderProfileTab(view, me, null, 'Enter your ID number.'); return; }
+        var documentType = document.getElementById('id-doc-type').value;
+        saveIdBtn.disabled = true;
+        saveIdBtn.textContent = 'Adding…';
+        api('/enough/account/identity-document', { method: 'POST', auth: true, body: { documentType: documentType, documentNumber: documentNumber } }).then(function () {
+          activeUi.addingId = false;
+          renderProfileTab(view, me);
+        }).catch(function (err) {
+          renderProfileTab(view, me, null, err.message);
+        });
+      });
+    }
+
     var setBtn = document.getElementById('set-pin-btn');
     if (setBtn) setBtn.addEventListener('click', function () { activeUi.pinMode = 'set'; renderProfileTab(view, me); });
     var changeBtn = document.getElementById('change-pin-btn');
@@ -1183,7 +1218,7 @@ footer.foot{text-align:center;padding:30px 0;font-size:13px;color:var(--muted)}
     activeTab = 'home';
     activeUi = {
       allocatingPurposeId: null, showCreateForm: false, pinMode: null, planPreview: null,
-      viewingTranchesId: null, trancheData: null, unlockingTrancheId: null, editingScheduleId: null,
+      viewingTranchesId: null, trancheData: null, unlockingTrancheId: null, editingScheduleId: null, addingId: false,
     };
     renderAuthScreen('login');
   }

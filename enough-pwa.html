@@ -1209,6 +1209,9 @@ textarea.input{height:auto;min-height:160px;padding:14px 16px;line-height:1.5;re
         '<div class="row"><div><p class="t">Phone</p><p class="s">' + esc(m.phone || '') + '</p></div></div>' +
         '<div class="row"><div><p class="t">State</p><p class="s">' + esc(m.state || '') + '</p></div></div>' +
       '</div>' +
+      '<div class="section-h"><h3>Identity</h3></div><div class="list">' +
+        '<button class="row" id="id-doc"><div><p class="t">ID number</p><p class="s">Raises your transfer and balance limits — optional</p></div><span class="r" style="color:var(--amber);font-weight:700;font-size:14px">Add</span></button>' +
+      '</div>' +
       '<div class="section-h"><h3>Security</h3></div><div class="list">' +
         '<button class="row" id="pin"><div><p class="t">Transaction PIN</p><p class="s">' + (a.hasTransactionPin ? 'Set. Used to pay and unlock money early.' : 'Not set yet') + '</p></div><span class="r" style="color:var(--amber);font-weight:700;font-size:14px">' + (a.hasTransactionPin ? 'Change' : 'Set') + '</span></button>' +
       '</div>' +
@@ -1229,6 +1232,7 @@ textarea.input{height:auto;min-height:160px;padding:14px 16px;line-height:1.5;re
       '<p class="hint" style="text-align:center;margin-top:16px">Enough · V1</p>',
       { nav: true });
     $('#acct').onclick = function () { go('fund'); };
+    $('#id-doc').onclick = function () { go('id-document'); };
     $('#pin').onclick = function () { setPinFlow(a.hasTransactionPin, function () { toast('PIN saved'); routes.profile(); }); };
     $('#notif').onclick = function () {
       if (!notifCanAsk()) return;
@@ -1237,6 +1241,29 @@ textarea.input{height:auto;min-height:160px;padding:14px 16px;line-height:1.5;re
     $('#desc').onclick = function () { go('describe'); };
     $('#pace').onclick = function () { go('plan'); setTimeout(function () { var b = $('#lvl'); if (b) b.click(); }, 50); };
     $('#out').onclick = function () { signOut(); };
+  };
+
+  var ID_DOC_TYPES = [['nin_slip', 'NIN slip'], ['passport', 'Passport'], ['drivers_license', "Driver's license"], ['voters_card', "Voter's card"]];
+  routes['id-document'] = function () {
+    screen(topbar('', 'profile') +
+      '<p class="eyebrow">Identity</p><h1 class="title">Add your ID number</h1>' +
+      '<p class="lede">Not required to use Enough — this raises your transfer and balance limits. No document photo needed, just the number.</p>' +
+      '<form id="f" novalidate>' +
+        '<div class="field"><label for="doc-type">ID type</label><select class="input" id="doc-type">' + ID_DOC_TYPES.map(function (t) { return '<option value="' + t[0] + '">' + t[1] + '</option>'; }).join('') + '</select></div>' +
+        '<div class="field"><label for="doc-number">ID number</label><input class="input" id="doc-number" autocomplete="off"></div>' +
+        '<p class="err" id="err" hidden></p>' +
+        '<div class="cta"><button class="btn btn-ink" type="submit">Add ID number</button></div>' +
+      '</form>');
+    $('#f').onsubmit = function (e) {
+      e.preventDefault();
+      var err = $('#err'), btn = $('button[type=submit]', this);
+      var body = { documentType: $('#doc-type').value, documentNumber: $('#doc-number').value.trim() };
+      if (body.documentNumber.length < 4) return showErr(err, 'Enter your ID number.');
+      showErr(err, ''); busy(btn, true, 'Adding');
+      api('/enough/account/identity-document', { method: 'POST', body: body })
+        .then(function () { toast('ID number added'); go('profile', null, true); })
+        .catch(function (x) { busy(btn, false); showErr(err, x.message); });
+    };
   };
 
   /* =================================================================
