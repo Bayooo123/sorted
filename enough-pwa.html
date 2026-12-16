@@ -661,6 +661,7 @@ textarea.input{height:auto;min-height:160px;padding:14px 16px;line-height:1.5;re
       '<form id="f" novalidate>' +
         '<div class="field"><label for="fn">First name</label><input class="input" id="fn" autocomplete="given-name" value="' + esc(parts[0] || '') + '"></div>' +
         '<div class="field"><label for="ln">Last name</label><input class="input" id="ln" autocomplete="family-name" value="' + esc(parts.length > 1 ? parts[parts.length - 1] : '') + '"></div>' +
+        '<div class="field"><label for="dob">Date of birth</label><input class="input" id="dob" type="date" autocomplete="bday"></div>' +
         '<div class="field"><label for="bvn">BVN</label><input class="input" id="bvn" inputmode="numeric" maxlength="11" autocomplete="off" placeholder="11 digits"><span class="hint">Dial *565*0# on the line linked to your bank to get it.</span></div>' +
         '<div class="note" style="display:flex;gap:10px;align-items:flex-start">' + I.shield + '<span>Use your names exactly as they appear on your BVN. We only use it to confirm your identity with our partner bank.</span></div>' +
         '<p class="err" id="err" hidden></p>' +
@@ -670,8 +671,9 @@ textarea.input{height:auto;min-height:160px;padding:14px 16px;line-height:1.5;re
     $('#f').onsubmit = function (e) {
       e.preventDefault();
       var err = $('#err'), btn = $('button[type=submit]', this);
-      var body = { firstName: $('#fn').value.trim(), lastName: $('#ln').value.trim(), bvn: $('#bvn').value };
+      var body = { firstName: $('#fn').value.trim(), lastName: $('#ln').value.trim(), dateOfBirth: $('#dob').value, bvn: $('#bvn').value };
       if (!body.firstName || !body.lastName) return showErr(err, 'Enter your first and last name.');
+      if (!body.dateOfBirth) return showErr(err, 'Enter your date of birth.');
       if (!/^\d{11}$/.test(body.bvn)) return showErr(err, 'Your BVN is 11 digits.');
       showErr(err, ''); busy(btn, true, 'Verifying');
       api('/enough/account', { method: 'POST', body: body }).then(function (acct) { S.account = acct; go('account', null, true); })

@@ -407,6 +407,7 @@ footer.foot{text-align:center;padding:30px 0;font-size:13px;color:var(--muted)}
       '<form id="identity-form">' +
         '<label for="i-first">First name</label><input id="i-first" required maxlength="200">' +
         '<label for="i-last">Last name</label><input id="i-last" required maxlength="200">' +
+        '<label for="i-dob">Date of birth</label><input id="i-dob" type="date" required>' +
         '<label for="i-bvn">BVN</label><input id="i-bvn" required inputmode="numeric" pattern="\\d{11}" maxlength="11" placeholder="11 digits">' +
         '<p class="hint">Your BVN is sent directly to our banking partner to verify your identity — it is never stored on our side.</p>' +
         '<button type="submit" class="btn btn-primary" id="identity-submit">Verify and continue</button>' +
@@ -420,6 +421,11 @@ footer.foot{text-align:center;padding:30px 0;font-size:13px;color:var(--muted)}
     document.getElementById('identity-form').addEventListener('submit', function (e) {
       e.preventDefault();
       var bvn = document.getElementById('i-bvn').value.trim();
+      var dob = document.getElementById('i-dob').value;
+      if (!dob) {
+        renderIdentityScreen('Enter your date of birth.');
+        return;
+      }
       if (!/^\d{11}$/.test(bvn)) {
         renderIdentityScreen('BVN must be exactly 11 digits.');
         return;
@@ -434,6 +440,7 @@ footer.foot{text-align:center;padding:30px 0;font-size:13px;color:var(--muted)}
         body: {
           firstName: document.getElementById('i-first').value.trim(),
           lastName: document.getElementById('i-last').value.trim(),
+          dateOfBirth: dob,
           bvn: bvn,
         },
       }).then(function (view) {
