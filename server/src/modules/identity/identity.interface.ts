@@ -190,15 +190,18 @@ export interface KycRequestView {
   purpose: 'professional' | 'enough_identity';
   /** Only set when purpose is 'enough_identity'. */
   documentType: 'nin_slip' | 'passport' | 'drivers_license' | 'voters_card' | null;
+  /** Only set when purpose is 'enough_identity' — the typed ID number, not a document upload. */
+  documentNumber: string | null;
 }
 
-/** Only returned from the admin listing — includes the document image and applicant contact info the founder needs to actually review it. */
+/** Only returned from the admin listing — includes the document image/number and applicant contact info the founder needs to actually review it. */
 export interface KycRequestAdminView extends KycRequestView {
   userId: string;
   userName: string | null;
   userEmail: string | null;
   userPhone: string | null;
-  documentBase64: string;
+  /** Null for purpose = 'enough_identity', which has documentNumber instead. */
+  documentBase64: string | null;
 }
 
 export interface ApplyForKycInput {

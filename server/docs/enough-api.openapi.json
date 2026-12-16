@@ -258,6 +258,47 @@
         ]
       }
     },
+    "/enough/account/identity-document": {
+      "post": {
+        "operationId": "EnoughController_addIdentityDocument",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddIdentityDocumentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Enough - Account"
+        ]
+      }
+    },
     "/enough/account/pin": {
       "patch": {
         "operationId": "EnoughController_setPin",
@@ -1154,26 +1195,6 @@
           "dateOfBirth": {
             "type": "string",
             "description": "ISO 8601 date (YYYY-MM-DD), e.g. 1991-04-15"
-          },
-          "documentBase64": {
-            "type": "string",
-            "description": "Data URI (image/png, image/jpeg or image/webp) of the ID document named by documentType — the \"upload your ID\" step in the design. Optional at submit time; filed for manual review once both this and documentType are sent."
-          },
-          "documentType": {
-            "type": "string",
-            "enum": [
-              "nin_slip",
-              "passport",
-              "drivers_license",
-              "voters_card"
-            ],
-            "description": "Which document documentBase64 is a photo of."
-          },
-          "documentNote": {
-            "type": "string",
-            "minLength": 0,
-            "maxLength": 500,
-            "description": "Optional note to the reviewer, e.g. why a document looks unusual."
           }
         },
         "required": [
@@ -1244,6 +1265,50 @@
           "description"
         ]
       },
+      "AddIdentityDocumentDto": {
+        "type": "object",
+        "properties": {
+          "documentType": {
+            "type": "string",
+            "enum": [
+              "nin_slip",
+              "passport",
+              "drivers_license",
+              "voters_card"
+            ]
+          },
+          "documentNumber": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 20,
+            "description": "The ID number itself (e.g. the 11-digit NIN) — not a document upload."
+          },
+          "note": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 500,
+            "description": "Optional note to the reviewer."
+          }
+        },
+        "required": [
+          "documentType",
+          "documentNumber"
+        ]
+      },
+      "OkResponseDto": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "number",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "ok"
+        ]
+      },
       "SetTransactionPinDto": {
         "type": "object",
         "properties": {
@@ -1260,20 +1325,6 @@
         },
         "required": [
           "pin"
-        ]
-      },
-      "OkResponseDto": {
-        "type": "object",
-        "properties": {
-          "ok": {
-            "type": "number",
-            "enum": [
-              true
-            ]
-          }
-        },
-        "required": [
-          "ok"
         ]
       },
       "HistoryEntryResponseDto": {

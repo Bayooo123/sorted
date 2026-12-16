@@ -194,8 +194,12 @@ model KycRequest {
   id             String           @id @default(cuid())
   userId         String
   user           User             @relation(fields: [userId], references: [id])
-  documentBase64 String // data URI — photo/ID uploaded for manual review
+  // Required for purpose = professional (a real document photo for manual
+  // gig-marketplace trust review); null for purpose = enough_identity,
+  // which uses documentNumber instead — see AddIdentityDocumentDto.
+  documentBase64 String? // data URI — photo/ID uploaded for manual review
   documentType   KycDocumentType? // only set for purpose = enough_identity
+  documentNumber String? // only set for purpose = enough_identity — the ID number itself, not a photo
   purpose        KycPurpose       @default(professional)
   note           String?
   status         KycRequestStatus @default(pending)

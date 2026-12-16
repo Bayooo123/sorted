@@ -68,6 +68,7 @@ function toKycRequestView(request: {
   reviewedAt: Date | null;
   purpose: string;
   documentType: string | null;
+  documentNumber: string | null;
 }): KycRequestView {
   return {
     id: request.id,
@@ -78,6 +79,7 @@ function toKycRequestView(request: {
     reviewedAt: request.reviewedAt,
     purpose: request.purpose as KycRequestView['purpose'],
     documentType: request.documentType as KycRequestView['documentType'],
+    documentNumber: request.documentNumber,
   };
 }
 

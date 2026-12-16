@@ -6,6 +6,7 @@ import { CurrentUser } from '../../common/auth/current-user.decorator';
 import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
 import { EnoughAccountsService } from './enough-accounts.service';
 import { SubmitIdentityDto } from './dto/submit-identity.dto';
+import { AddIdentityDocumentDto } from './dto/add-identity-document.dto';
 import { SetTransactionPinDto } from './dto/set-transaction-pin.dto';
 import { UpdateDescriptionDto } from './dto/update-description.dto';
 import { MigrateToTransactPayByEmailDto } from './dto/migrate-to-transactpay-by-email.dto';
@@ -36,6 +37,19 @@ export class EnoughController {
   @Get()
   getAccount(@CurrentUser() user: AuthenticatedUser): Promise<EnoughAccountViewResponseDto> {
     return this.accounts.getAccountView(user.userId);
+  }
+
+  /**
+   * The Tier-2 upgrade path — a typed ID number, not a document upload;
+   * callable any time after the account already exists (not part of
+   * signup). See AddIdentityDocumentDto's doc comment.
+   */
+  @ApiOkResponse({ type: OkResponseDto })
+  @UseGuards(JwtAuthGuard)
+  @Post('identity-document')
+  async addIdentityDocument(@CurrentUser() user: AuthenticatedUser, @Body() dto: AddIdentityDocumentDto): Promise<OkResponseDto> {
+    await this.accounts.addIdentityDocument(user.userId, dto);
+    return { ok: true };
   }
 
   @ApiOkResponse({ type: OkResponseDto })

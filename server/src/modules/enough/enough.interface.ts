@@ -117,17 +117,13 @@ export interface SubmitIdentityInput {
   bvn: string;
   /** ISO 8601 date (YYYY-MM-DD) — see SubmitIdentityDto's doc comment for why this exists. */
   dateOfBirth: string;
-  /**
-   * The ID-document upload step the design shows (ID card/Passport/NIN
-   * slip) — optional, and never reaches a provider: TransactPay's own
-   * createAccount call has no slot for it (see
-   * TransactPayConnectAccountProvider's doc comment), so when sent it's
-   * filed as a KycRequest(purpose: enough_identity) for manual review
-   * instead, the same table/admin queue professionals' verification uses.
-   */
-  documentBase64?: string;
-  documentType?: KycDocumentTypeValue;
-  documentNote?: string;
+}
+
+/** See AddIdentityDocumentDto's doc comment — the deferred, number-not-upload Tier-2 path. */
+export interface AddIdentityDocumentInput {
+  documentType: KycDocumentTypeValue;
+  documentNumber: string;
+  note?: string;
 }
 
 /**

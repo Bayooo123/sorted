@@ -3,7 +3,6 @@ import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../../prisma/prisma.service';
 import { NOTIFICATIONS_PORT, NotificationsPort } from '../reputation-notifications/notifications.interface';
-import { isValidImageDataUri } from '../../common/image-data-uri';
 import { Paginated, paginate } from '../../common/pagination';
 import {
   BACHS_CONNECT_ACCOUNT_PORT,
@@ -13,6 +12,7 @@ import {
   ProviderAuditResult,
   ProviderAuditRow,
   SubmitIdentityInput,
+  AddIdentityDocumentInput,
 } from './enough.interface';
 import { PagaConnectAccountProvider } from './providers/paga-connect-account.provider';
 import { TransactPayConnectAccountProvider } from './providers/transactpay-connect-account.provider';
@@ -82,18 +82,6 @@ export class EnoughAccountsService {
       throw new BadRequestException('dateOfBirth is not a plausible date of birth.');
     }
 
-    // Both optional, but one without the other can't be filed — see
-    // SubmitIdentityDto's own ValidateIf for why they travel together.
-    if (input.documentBase64 && !input.documentType) {
-      throw new BadRequestException('documentType is required when documentBase64 is sent.');
-    }
-    if (input.documentType && !input.documentBase64) {
-      throw new BadRequestException('documentBase64 is required when documentType is sent.');
-    }
-    if (input.documentBase64 && !isValidImageDataUri(input.documentBase64)) {
-      throw new BadRequestException('documentBase64 must be a png/jpeg/webp data URI under the size limit.');
-    }
-
     const displayName = `${input.firstName} ${input.lastName} — Enough`;
     const bachsAccountId = await this.bachs.createAccount({
       contactEmail: user.email,
@@ -140,22 +128,6 @@ export class EnoughAccountsService {
       },
     });
 
-    // Filed into the same KycRequest table/admin queue professionals'
-    // verification uses (purpose distinguishes the two) — never blocks
-    // account creation above, since TransactPay never needed it to open
-    // the account in the first place.
-    if (input.documentBase64 && input.documentType) {
-      await this.prisma.kycRequest.create({
-        data: {
-          userId,
-          documentBase64: input.documentBase64,
-          documentType: input.documentType,
-          purpose: 'enough_identity',
-          note: input.documentNote?.trim() || null,
-        },
-      });
-    }
-
     // Fire-and-log, not fire-and-fail — same discipline as
     // IdentityService.signup's own welcome email: a Resend outage shouldn't
     // fail the BVN submission that already succeeded with Bachs.
@@ -170,6 +142,30 @@ export class EnoughAccountsService {
     }
 
     return this.getAccountView(userId);
+  }
+
+  /**
+   * The deferred Tier-2 path — see AddIdentityDocumentDto's doc comment.
+   * Callable any time after submitIdentity's account already exists;
+   * never blocks or re-touches account activation, same as the old
+   * optional document upload it replaces (just filed for admin review as
+   * a typed number instead of a photo).
+   */
+  async addIdentityDocument(userId: string, input: AddIdentityDocumentInput): Promise<void> {
+    const account = await this.prisma.enoughAccount.findUnique({ where: { userId } });
+    if (!account) {
+      throw new BadRequestException('Open your Enough account first.');
+    }
+
+    await this.prisma.kycRequest.create({
+      data: {
+        userId,
+        documentType: input.documentType,
+        documentNumber: input.documentNumber.trim(),
+        purpose: 'enough_identity',
+        note: input.note?.trim() || null,
+      },
+    });
   }
 
   async getAccountView(userId: string): Promise<EnoughAccountView> {

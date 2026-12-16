@@ -413,11 +413,6 @@ section.group { display:block; margin-bottom:40px; background:var(--page-bg); pa
               <div class="box">15 Apr 1991</div>
             </div>
 
-            <div class="upload-row">
-              <div class="cam-circle"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7l1.5-3h5L16 7"/><circle cx="12" cy="13.5" r="3.2"/></svg></div>
-              <div><b>Government-issued ID</b><span>Driver's license, NIN slip or passport &mdash; optional</span></div>
-            </div>
-
             <div class="trust-row">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l7 4v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V7z"/></svg>
               Used only to confirm you're real. Never shared, never sold.
@@ -427,7 +422,7 @@ section.group { display:block; margin-bottom:40px; background:var(--page-bg); pa
             <button class="cta">Verify</button>
           </div>
         </div></div></div>
-        <p class="card-caption">Step 2 of registration, immediately after Sign up — name fields are pre-filled from Sign up's "Full name" but editable, since they must match the BVN record exactly (first+last, not the combined string). The BVN here is exactly what generates the account number on the next screen. ID upload is optional — CBN's own Tier 1 KYC floor doesn't require it (see the field-spec doc); submitting it is what raises the account to Tier 2 limits.</p>
+        <p class="card-caption">Step 2 of registration, immediately after Sign up — name fields are pre-filled from Sign up's "Full name" but editable, since they must match the BVN record exactly (first+last, not the combined string). The BVN here is exactly what generates the account number on the next screen. No ID document step here at all — CBN's own Tier 1 KYC floor only needs BVN/NIN (a number, not a photo); adding an ID number to raise the account to Tier 2 limits is a separate, later step from Profile (Screen 64).</p>
       </div>
             <!-- dark variant -->
             <div class="card">
@@ -455,11 +450,6 @@ section.group { display:block; margin-bottom:40px; background:var(--page-bg); pa
               <div class="box">15 Apr 1991</div>
             </div>
 
-            <div class="upload-row">
-              <div class="cam-circle"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7l1.5-3h5L16 7"/><circle cx="12" cy="13.5" r="3.2"/></svg></div>
-              <div><b>Government-issued ID</b><span>Driver's license, NIN slip or passport &mdash; optional</span></div>
-            </div>
-
             <div class="trust-row">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l7 4v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V7z"/></svg>
               Used only to confirm you're real. Never shared, never sold.
@@ -469,7 +459,7 @@ section.group { display:block; margin-bottom:40px; background:var(--page-bg); pa
             <button class="cta">Verify</button>
           </div>
         </div></div></div>
-        <p class="card-caption">Step 2 of registration, immediately after Sign up — name fields are pre-filled from Sign up's "Full name" but editable, since they must match the BVN record exactly (first+last, not the combined string). The BVN here is exactly what generates the account number on the next screen. ID upload is optional — CBN's own Tier 1 KYC floor doesn't require it (see the field-spec doc); submitting it is what raises the account to Tier 2 limits.</p>
+        <p class="card-caption">Step 2 of registration, immediately after Sign up — name fields are pre-filled from Sign up's "Full name" but editable, since they must match the BVN record exactly (first+last, not the combined string). The BVN here is exactly what generates the account number on the next screen. No ID document step here at all — CBN's own Tier 1 KYC floor only needs BVN/NIN (a number, not a photo); adding an ID number to raise the account to Tier 2 limits is a separate, later step from Profile (Screen 64).</p>
       </div>
 
 
@@ -2456,6 +2446,13 @@ section.group { display:block; margin-bottom:40px; background:var(--page-bg); pa
                 <span class="edit-pill">Reveal</span>
               </div>
             </div>
+            <div class="input-line">
+              <label>ID number</label>
+              <div class="val" style="display:flex;align-items:center;justify-content:space-between">
+                <span style="color:var(--muted)">Not added</span>
+                <span class="edit-pill">Add</span>
+              </div>
+            </div>
 
             <p class="section-label">Security</p>
             <div class="settings-row"><div><div class="label">Freeze account</div><div class="sub">Instantly lock, from here, anytime</div></div><div class="toggle"><i></i></div></div>
@@ -2476,7 +2473,7 @@ section.group { display:block; margin-bottom:40px; background:var(--page-bg); pa
             <div class="nav-item active"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>Profile</div>
           </div>
         </div></div></div>
-        <p class="card-caption">Adds account number (with copy) and two money stats &mdash; total deposited and total saved &mdash; so Profile actually tells you about your money, not just security and identity. "Reveal" leads to Screen 54.</p>
+        <p class="card-caption">Adds account number (with copy) and two money stats &mdash; total deposited and total saved &mdash; so Profile actually tells you about your money, not just security and identity. "Reveal" leads to Screen 54; "Add" on ID number leads to Screen 64 &mdash; the deferred Tier-2 step, not part of signup.</p>
       </div>
             <!-- dark variant -->
             <div class="card">
@@ -2511,6 +2508,13 @@ section.group { display:block; margin-bottom:40px; background:var(--page-bg); pa
               <div class="val" style="display:flex;align-items:center;justify-content:space-between">
                 <span>&bull;&bull;&bull;&bull;&bull;&bull;&bull;43</span>
                 <span class="edit-pill">Reveal</span>
+              </div>
+            </div>
+            <div class="input-line">
+              <label>ID number</label>
+              <div class="val" style="display:flex;align-items:center;justify-content:space-between">
+                <span style="color:var(--muted)">Not added</span>
+                <span class="edit-pill">Add</span>
               </div>
             </div>
 
@@ -2552,6 +2556,35 @@ section.group { display:block; margin-bottom:40px; background:var(--page-bg); pa
           </div>
         </div></div></div>
         <p class="card-caption">Same PIN gate as any money-movement screen (Screen 25) &mdash; a BVN is sensitive enough to protect the same way. Success reveals it inline on Screen 53, not a separate screen.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><b>64 &middot; Add your ID number</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="topbar"><div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div><div style="width:36px"></div></div>
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-bottom:26px">
+            <h2 class="scr-h1">Add your ID number</h2>
+            <p class="scr-sub">Not required to use Enough &mdash; this is what raises your transfer and balance limits. No document photo needed, just the number.</p>
+
+            <div class="text-field">
+              <label>ID type</label>
+              <div class="box">Driver's license</div>
+            </div>
+            <div class="text-field">
+              <label>ID number</label>
+              <div class="box">AID0123456789</div>
+            </div>
+
+            <div class="trust-row">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l7 4v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V7z"/></svg>
+              Used only to confirm you're real. Never shared, never sold.
+            </div>
+
+            <div class="spacer"></div>
+            <button class="cta">Add ID number</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">The Tier-2 upgrade path, reached from Profile (Screen 53) &mdash; reached any time after signup, never during it. Replaces the old "upload a photo of your ID" step that used to sit on Screen 2: CBN's own Tier 1 KYC floor only needs BVN/NIN as a number, so a document photo was never actually required to open the account, only to raise its limits. No dark variant, matching the rest of P1.</p>
       </div>
 
     </div>
