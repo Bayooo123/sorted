@@ -904,6 +904,12 @@ model EnoughAccount {
   // creation, e.g. "Michael Adeyemi — Enough".
   displayName String
 
+  // Collected at the identity-verification step (SubmitIdentityDto) — shown
+  // on the design's Screen 2 but never previously reached the backend at
+  // all. Nullable only because accounts created before this column existed
+  // have no value to backfill.
+  dateOfBirth DateTime?
+
   capabilityStatus EnoughAccountStatus @default(unrequested)
   // Human-readable reason when not active (Bachs' status_details[].message)
   // — shown on the "Finish verifying to continue" screen, null once active.

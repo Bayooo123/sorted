@@ -115,6 +115,8 @@ export interface SubmitIdentityInput {
   lastName: string;
   /** 11-digit Nigerian Bank Verification Number. */
   bvn: string;
+  /** ISO 8601 date (YYYY-MM-DD) — see SubmitIdentityDto's doc comment for why this exists. */
+  dateOfBirth: string;
   /**
    * The ID-document upload step the design shows (ID card/Passport/NIN
    * slip) — optional, and never reaches a provider: TransactPay's own

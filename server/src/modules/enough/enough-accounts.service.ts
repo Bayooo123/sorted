@@ -70,6 +70,18 @@ export class EnoughAccountsService {
       throw new BadRequestException('BVN must be exactly 11 digits.');
     }
 
+    const dateOfBirth = new Date(input.dateOfBirth);
+    if (Number.isNaN(dateOfBirth.getTime())) {
+      throw new BadRequestException('dateOfBirth must be a valid date.');
+    }
+    const ageYears = (Date.now() - dateOfBirth.getTime()) / (365.25 * 24 * 60 * 60 * 1000);
+    if (ageYears < 18) {
+      throw new BadRequestException('You must be at least 18 years old to open an Enough account.');
+    }
+    if (ageYears > 120) {
+      throw new BadRequestException('dateOfBirth is not a plausible date of birth.');
+    }
+
     // Both optional, but one without the other can't be filed — see
     // SubmitIdentityDto's own ValidateIf for why they travel together.
     if (input.documentBase64 && !input.documentType) {
@@ -122,6 +134,7 @@ export class EnoughAccountsService {
         bachsAccountId,
         provider,
         displayName,
+        dateOfBirth,
         capabilityStatus: capability.status,
         capabilityStatusDetail: capability.detail,
       },

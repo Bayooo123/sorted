@@ -1,4 +1,4 @@
-import { IsIn, IsOptional, IsString, Length, ValidateIf } from 'class-validator';
+import { IsDateString, IsIn, IsOptional, IsString, Length, ValidateIf } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { KYC_DOCUMENT_TYPES, KycDocumentTypeValue } from '../../identity/kyc-document-type';
 
@@ -17,6 +17,16 @@ export class SubmitIdentityDto {
   @IsString()
   @Length(11, 11)
   bvn!: string;
+
+  // Shown on Screen 2 ("Verify your identity") but previously never reached
+  // the backend at all — the design asks for it, CBN's Tier 1 KYC floor
+  // doesn't strictly require it, but it's still useful as its own fraud
+  // signal and is commonly expected by BVN-lookup providers' match checks.
+  // ISO 8601 date-only (YYYY-MM-DD) — the client converts from its date
+  // picker before sending.
+  @ApiProperty({ description: 'ISO 8601 date (YYYY-MM-DD), e.g. 1991-04-15' })
+  @IsDateString({ strict: true }, { message: 'dateOfBirth must be an ISO 8601 date, e.g. 1991-04-15' })
+  dateOfBirth!: string;
 
   // Both optional on this DTO (BVN/account creation never blocks on these —
   // TransactPay's own createAccount call needs only the BVN above), but if

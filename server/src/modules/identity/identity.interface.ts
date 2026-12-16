@@ -114,7 +114,11 @@ export interface SignupInput {
   email: string;
   phone: string;
   name: string;
-  state: string;
+  // Optional — required for Sorted (logistics/pickup routing), not
+  // meaningful for Enough, which has no product-scoped signup endpoint of
+  // its own and was never shown a State field at all (see
+  // design/enough-mobile-screens.html Screen 1).
+  state?: string;
   password: string;
 }
 
