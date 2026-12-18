@@ -464,6 +464,38 @@ export class EnoughAccountsService {
   }
 
   /**
+   * TEST-ONLY. Directly credits the landing spot (or a named pocket,
+   * bypassing the landing-spot-then-allocate flow) with no real money
+   * moving through any payment rail — for exercising payment/funding
+   * flows against this deployment's real TransactPay-backed accounts
+   * without needing a sandbox. Gated on ENOUGH_TEST_CREDIT_ENABLED here,
+   * not only at the controller, so this can never fire just because a
+   * route happens to call it — the flag must be explicitly 'true' in
+   * this process's own config. NEVER set that flag where
+   * ENOUGH_PROVIDER_KEY/SETTLEMENT_PAYOUT_PROVIDER_KEY point at a live
+   * payout rail (which, as of this writing, is this deployment's only
+   * configured rail — see those variables' own comments in .env.example).
+   */
+  async testCredit(userId: string, amountKobo: bigint, purposeId?: string): Promise<EnoughAccountView> {
+    if (this.config.get<string>('ENOUGH_TEST_CREDIT_ENABLED') !== 'true') {
+      throw new NotFoundException();
+    }
+
+    const account = await this.prisma.enoughAccount.findUnique({ where: { userId } });
+    if (!account) throw new NotFoundException('Open your Enough account first.');
+
+    if (purposeId) {
+      const purpose = await this.prisma.enoughPurpose.findUnique({ where: { id: purposeId } });
+      if (!purpose || purpose.enoughAccountId !== account.id) throw new NotFoundException('Pocket not found.');
+      await this.prisma.enoughPurpose.update({ where: { id: purposeId }, data: { balanceKobo: { increment: amountKobo } } });
+    } else {
+      await this.prisma.enoughAccount.update({ where: { id: account.id }, data: { availableBalanceKobo: { increment: amountKobo } } });
+    }
+
+    return this.getAccountView(userId);
+  }
+
+  /**
    * One-off, admin-triggered migration for an EXISTING account onto Paga
    * — see EnoughController's admin route. Not something ENOUGH_PROVIDER_KEY
    * or any webhook does automatically: a real user's deposit account

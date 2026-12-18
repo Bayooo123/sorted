@@ -12,6 +12,7 @@ import { SetStrictnessLevelDto } from './dto/set-strictness-level.dto';
 import { UpdateDescriptionDto } from './dto/update-description.dto';
 import { MigrateToTransactPayByEmailDto } from './dto/migrate-to-transactpay-by-email.dto';
 import { ReconcileTransactPayDepositDto } from './dto/reconcile-transactpay-deposit.dto';
+import { TestCreditDto } from './dto/test-credit.dto';
 import { EnoughAccountViewResponseDto } from './dto/enough-account-view.response.dto';
 import { HistoryPageResponseDto } from './dto/history-page.response.dto';
 import { OkResponseDto } from './dto/ok.response.dto';
@@ -87,6 +88,19 @@ export class EnoughController {
   async updateDescription(@CurrentUser() user: AuthenticatedUser, @Body() dto: UpdateDescriptionDto): Promise<OkResponseDto> {
     await this.accounts.updateDescription(user.userId, dto.description);
     return { ok: true };
+  }
+
+  /**
+   * TEST-ONLY — see EnoughAccountsService.testCredit's doc comment. Excluded
+   * from the public OpenAPI docs on top of the env-flag gate the service
+   * itself enforces; 404s (same as an unknown route) whenever
+   * ENOUGH_TEST_CREDIT_ENABLED isn't exactly 'true'.
+   */
+  @ApiExcludeEndpoint()
+  @UseGuards(JwtAuthGuard)
+  @Post('test-credit')
+  testCredit(@CurrentUser() user: AuthenticatedUser, @Body() dto: TestCreditDto): Promise<EnoughAccountViewResponseDto> {
+    return this.accounts.testCredit(user.userId, BigInt(dto.amountKobo), dto.purposeId);
   }
 
   /**
