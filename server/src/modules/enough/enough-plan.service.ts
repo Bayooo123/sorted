@@ -11,7 +11,18 @@ const PlanPurposeSchema = z.object({
   name: z.string().min(1).max(100),
   targetPercent: z.number().int().min(1).max(100),
 });
-const PlanSchema = z.object({ purposes: z.array(PlanPurposeSchema).min(3).max(8) });
+
+/**
+ * Every generated plan always includes these four pockets, whatever the
+ * description says. Before this, a bare "at least 3 pockets" minimum could
+ * force the model to invent generic categories a person never described
+ * just to satisfy the count. Anything beyond these four must come from
+ * something the person actually wrote.
+ */
+const STANDARD_POCKETS = ['Feeding', 'Housing/rent', 'Family and friends', 'Transportation'] as const;
+const DEFAULT_STANDARD_POCKET_SHARE = 15;
+
+const PlanSchema = z.object({ purposes: z.array(PlanPurposeSchema).min(STANDARD_POCKETS.length).max(8) });
 
 // Not confirmed against OpenAI's own published model list from this
 // session — same discipline as PAGA_COLLECT_API_BASE_URL's doc comment:
@@ -54,6 +65,14 @@ export class EnoughPlanService {
     this.model = config.get<string>('OPENAI_PLAN_MODEL') || OPENAI_PLAN_MODEL_DEFAULT;
   }
 
+  /** Guarantees the four standard pockets are present, whatever the model returned — defense in depth alongside the prompt instruction. */
+  private withStandardPockets(purposes: PlanPurpose[]): PlanPurpose[] {
+    const present = new Set(purposes.map((p) => p.name.trim().toLowerCase()));
+    const missing = STANDARD_POCKETS.filter((name) => !present.has(name.toLowerCase()));
+    if (missing.length === 0) return purposes;
+    return [...purposes, ...missing.map((name) => ({ name, targetPercent: DEFAULT_STANDARD_POCKET_SHARE }))];
+  }
+
   /** Normalizes a proposed split to sum to exactly 100, correcting typical LLM rounding drift on the largest entry. */
   private normalize(purposes: PlanPurpose[]): PlanPurpose[] {
     const total = purposes.reduce((sum, p) => sum + p.targetPercent, 0);
@@ -92,7 +111,7 @@ export class EnoughPlanService {
           {
             role: 'system',
             content:
-              'You turn a free-text description of a person\'s life, income, and obligations into a practical money-allocation plan for a Nigerian salary or income earner. Break their income into 3 to 8 clearly-named purposes (e.g. "Rent", "Food", "Family support", "Transport", "Savings", "Buffer") with a percentage of income assigned to each, summing to approximately 100. Use short, specific names that reflect what they actually described, not generic categories they never mentioned.',
+              'You turn a free-text description of a person\'s life, income, and obligations into a practical pocket-based money-allocation plan for a Nigerian salary or income earner. "Pockets" are named spending/saving categories. Every plan must include these four standard pockets, spelled exactly like this, every time, regardless of what the description says: "Feeding", "Housing/rent", "Family and friends", "Transportation". Give each a percentage based on what the description implies; where the description is silent on one of them, give it a modest default share typical for a Nigerian income earner. Beyond these four, add up to 4 more pockets ONLY for things the description explicitly mentions (a named loan, school fees, a specific savings goal, a side hustle cost) — never invent a generic category the person did not actually describe. All percentages must sum to approximately 100.',
           },
           { role: 'user', content: account.description },
         ],
@@ -100,7 +119,7 @@ export class EnoughPlanService {
 
       const parsed = response.choices[0]?.message.parsed;
       if (!parsed) throw new Error('No structured output returned');
-      return this.normalize(parsed.purposes);
+      return this.normalize(this.withStandardPockets(parsed.purposes));
     } catch (err) {
       this.logger.error(`Plan generation failed for user ${userId}: ${err instanceof Error ? err.message : err}`);
       throw new ServiceUnavailableException('Could not generate a plan right now — try again shortly.');

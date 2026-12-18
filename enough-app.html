@@ -551,7 +551,7 @@ footer.foot{text-align:center;padding:30px 0;font-size:13px;color:var(--muted)}
       '<span class="status-pill active">Active</span>' +
       '<p class="balance-label" style="margin-top:16px">Landing spot</p>' +
       '<p class="balance">' + formatNaira(view.availableBalanceKobo) + '</p>' +
-      '<p class="hint" style="margin-top:8px">Every deposit lands here first. Push it into a purpose from the Savings tab whenever you decide what it\'s for.</p>' +
+      '<p class="hint" style="margin-top:8px">Every deposit lands here first. Push it into a pocket from the Savings tab whenever you decide what it\'s for.</p>' +
       '</div>' +
       '<div class="card">' +
       (hasAccountNumber
@@ -732,21 +732,21 @@ footer.foot{text-align:center;padding:30px 0;font-size:13px;color:var(--muted)}
       '<p class="balance" style="font-size:26px">' + formatNaira(view.availableBalanceKobo) + '</p>' +
       '</div>' +
       '<div class="card">' +
-      '<p class="balance-label" style="margin-bottom:10px">Your purposes</p>' +
+      '<p class="balance-label" style="margin-bottom:10px">Your pockets</p>' +
       (purposesError ? '<div class="banner error">' + escapeHtml(purposesError) + '</div>' : '') +
       (purposes.length
         ? '<div class="purpose-list">' + purposeRows + '</div>'
-        : '<p class="empty-purposes">No purposes yet — create one below, then push money into it from your landing spot.</p>') +
+        : '<p class="empty-purposes">No pockets yet — create one below, then push money into it from your landing spot.</p>') +
       (activeUi.showCreateForm
         ? '<form id="create-purpose-form" class="new-purpose-form">' +
-            '<label for="new-purpose-name">Purpose name</label>' +
+            '<label for="new-purpose-name">Pocket name</label>' +
             '<input id="new-purpose-name" required maxlength="100" placeholder="e.g. Rent">' +
             '<div class="btn-small-row">' +
               '<button type="submit" class="btn btn-small btn-primary-small">Create</button>' +
               '<button type="button" class="btn btn-small btn-ghost-small" id="cancel-create-purpose">Cancel</button>' +
             '</div>' +
           '</form>'
-        : '<button type="button" class="push-link" id="show-create-purpose" style="margin-top:12px">+ New purpose</button>') +
+        : '<button type="button" class="push-link" id="show-create-purpose" style="margin-top:12px">+ New pocket</button>') +
       '</div>' +
       moveMoneyCardHtml(view, purposes, moveError);
 
@@ -1137,7 +1137,7 @@ footer.foot{text-align:center;padding:30px 0;font-size:13px;color:var(--muted)}
   function renderHistoryTab(entries) {
     var el = document.getElementById('tab-content');
     if (!entries.length) {
-      el.innerHTML = '<div class="card"><p class="empty-purposes">No activity yet — once a deposit lands or you push money into a purpose, it\'ll show up here.</p></div>';
+      el.innerHTML = '<div class="card"><p class="empty-purposes">No activity yet — once a deposit lands or you push money into a pocket, it\'ll show up here.</p></div>';
       return;
     }
     var rows = entries.map(function (e) {
@@ -1265,7 +1265,7 @@ footer.foot{text-align:center;padding:30px 0;font-size:13px;color:var(--muted)}
       '<div class="card">' +
       '<p class="balance-label" style="margin-bottom:10px">Describe yourself</p>' +
       (bannerError ? '<div class="banner error">' + escapeHtml(bannerError) + '</div>' : '') +
-      '<p class="hint" style="margin:0 0 10px">Tell us about your life and income in your own words — what you earn, what you pay for, who depends on you. We use this to suggest how to split your money into purposes.</p>' +
+      '<p class="hint" style="margin:0 0 10px">Tell us about your life and income in your own words — what you earn, what you pay for, who depends on you. We use this to suggest how to split your money into pockets.</p>' +
       '<textarea id="description-input" rows="4" placeholder="e.g. I\'m a nurse in Lagos paid on the 28th. I pay rent yearly, send money to my mum, and want to save for school fees.">' + escapeHtml(view.description || '') + '</textarea>' +
       '<div class="btn-small-row">' +
         '<button type="button" class="btn btn-small btn-primary-small" id="save-description-btn">Save description</button>' +
@@ -1325,7 +1325,7 @@ footer.foot{text-align:center;padding:30px 0;font-size:13px;color:var(--muted)}
             targetPercent: parseInt(row.querySelector('.plan-percent').value, 10),
           };
         }).filter(function (p) { return p.name && p.targetPercent >= 1; });
-        if (!purposes.length) { renderProfileTab(view, me, 'Add at least one purpose.'); return; }
+        if (!purposes.length) { renderProfileTab(view, me, 'Add at least one pocket.'); return; }
         applyBtn.disabled = true;
         applyBtn.textContent = 'Applying…';
         api('/enough/plan/apply', { method: 'POST', auth: true, body: { purposes: purposes } }).then(function () {

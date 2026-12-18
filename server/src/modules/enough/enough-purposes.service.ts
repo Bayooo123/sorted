@@ -53,7 +53,7 @@ export class EnoughPurposesService {
 
   private async requirePurpose(accountId: string, purposeId: string) {
     const purpose = await this.prisma.enoughPurpose.findUnique({ where: { id: purposeId } });
-    if (!purpose || purpose.enoughAccountId !== accountId) throw new NotFoundException('Purpose not found.');
+    if (!purpose || purpose.enoughAccountId !== accountId) throw new NotFoundException('Pocket not found.');
     return purpose;
   }
 
@@ -92,7 +92,7 @@ export class EnoughPurposesService {
   async createPurpose(userId: string, name: string): Promise<PurposeView> {
     const account = await this.requireAccount(userId);
     const trimmed = name.trim();
-    if (!trimmed) throw new BadRequestException('Purpose name cannot be empty.');
+    if (!trimmed) throw new BadRequestException('Pocket name cannot be empty.');
     try {
       const purpose = await this.prisma.enoughPurpose.create({
         data: { enoughAccountId: account.id, name: trimmed },
@@ -100,7 +100,7 @@ export class EnoughPurposesService {
       return this.toView(purpose, BigInt(0));
     } catch (err) {
       if (err instanceof Error && /Unique constraint/i.test(err.message)) {
-        throw new ConflictException(`You already have a purpose named "${trimmed}".`);
+        throw new ConflictException(`You already have a pocket named "${trimmed}".`);
       }
       throw err;
     }
