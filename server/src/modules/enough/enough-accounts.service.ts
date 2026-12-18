@@ -258,9 +258,10 @@ export class EnoughAccountsService {
 
     const locked = account.strictnessLockedUntil !== null && account.strictnessLockedUntil > new Date();
     if (locked) {
-      throw new ConflictException(
-        `You're on ${account.strictnessLevel} until ${account.strictnessLockedUntil!.toISOString()} — you can switch plans again after that.`,
-      );
+      // Date-only, not the full ISO timestamp — this message is shown
+      // to the user as-is by the clients, not reformatted client-side.
+      const until = account.strictnessLockedUntil!.toISOString().slice(0, 10);
+      throw new ConflictException(`You're on ${account.strictnessLevel} until ${until} — you can switch plans again after that.`);
     }
 
     await this.prisma.enoughAccount.update({
