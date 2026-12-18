@@ -1161,12 +1161,13 @@ textarea.input{height:auto;min-height:160px;padding:14px 16px;line-height:1.5;re
         return '<button class="row" data-p="' + esc(p.id) + '"><span class="dot" style="background:' + colorFor(i) + '"></span><div><p class="t">' + esc(p.name) + '</p><p class="s">' + (p.targetPercent ? p.targetPercent + '% · ' + paceLabel(p.name).toLowerCase() : 'Not in the split') + '</p></div><div class="r"><p class="money" style="font-size:16px">' + naira(p.balanceKobo) + '</p></div>' + I.chev + '</button>';
       }).join('') : '<p class="empty">No purposes yet.</p>') + '</div>' +
       (tp && tp !== 100 ? '<p class="note">Your shares add up to ' + tp + '%. Edit your plan so they make 100%.</p>' : '') +
-      '<div class="btn-row" style="margin-top:16px"><button class="btn btn-sun" id="edit">Edit plan</button></div>' +
+      '<div class="btn-row" style="margin-top:16px"><button class="btn btn-sun" id="edit">Edit plan</button>' + (ps.length > 1 ? '<button class="btn btn-line" id="move">Move money</button>' : '') + '</div>' +
       '<button class="btn btn-text" id="redo">Rebuild from my description</button>',
       { nav: true });
     $$('[data-p]').forEach(function (b) { b.onclick = function () { go('purpose', b.getAttribute('data-p')); }; });
     $('#edit').onclick = function () { S.draftPlan = null; go('review'); };
     $('#redo').onclick = function () { go('describe'); };
+    var moveBtn = $('#move'); if (moveBtn) moveBtn.onclick = function () { go('move-money'); };
     $('#lvl').onclick = function () {
       var el = openSheet('<h2>Pacing</h2><p class="lede">Applies the next time you split. Money already split keeps its schedule.</p><div class="levels">' + LEVELS.map(function (l) {
         return '<button type="button" class="level" data-l="' + l[0] + '" aria-pressed="' + (level() === l[0]) + '"><span class="radio"></span><div><b>' + l[1] + '</b><span>' + l[2] + '</span></div></button>';
@@ -1174,6 +1175,113 @@ textarea.input{height:auto;min-height:160px;padding:14px 16px;line-height:1.5;re
       $$('[data-l]', el).forEach(function (b) { b.onclick = function () { var l = b.getAttribute('data-l'); S.prefs.level = l; savePrefs(); closeSheet(); routes.plan(); toast('Pacing set to ' + LEVELS.filter(function (x) { return x[0] === l; })[0][1]); }; });
     };
   };
+
+  // "Financial discipline plans" — fee/delay by the account's real,
+  // server-side strictness level (not S.prefs.level/"Pacing" above, a
+  // separate, device-only, API-disconnected setting). Mirrors
+  // EnoughPurposesService's own STRICTNESS_RULES so the preview here
+  // matches what the server actually charges.
+  var STRICTNESS_RULES = { beginner: { fee: 0, days: 0 }, intermediate: { fee: 2, days: 3 }, hardcore: { fee: 3, days: 5 } };
+  var DISCIPLINE_LEVELS = [
+    ['beginner', 'Beginner', 'Move money between pockets anytime — no fee, available right away.'],
+    ['intermediate', 'Intermediate', '2% fee, available in 3 days. Locks your level for 30 days.'],
+    ['hardcore', 'Hardcore', '3% fee, available in 5 days. Locks your level for 30 days.'],
+  ];
+  function disciplineLevel() { return (S.account && S.account.strictnessLevel) || 'beginner'; }
+  function disciplineRule() { return STRICTNESS_RULES[disciplineLevel()]; }
+  function disciplineLockedUntil() {
+    var u = S.account && S.account.strictnessLockedUntil;
+    return u && new Date(u) > new Date() ? u : null;
+  }
+
+  routes['move-money'] = function () {
+    var ps = ordered();
+    if (ps.length < 2) { go('plan', null, true); return; }
+    var st = { fromId: ps[0].id, toId: ps[1].id, amount: 0, step: 'form' };
+
+    function purpose(id) { return ps.filter(function (p) { return p.id === id; })[0]; }
+
+    function draw() {
+      var from = purpose(st.fromId), to = purpose(st.toId), r = disciplineRule();
+      if (st.step === 'confirm') {
+        var feeKobo = Math.floor(st.amount * r.fee / 100), netKobo = st.amount - feeKobo;
+        screen(topbar('Confirm transfer', false) +
+          '<p class="hint">' + esc(from.name) + ' → ' + esc(to.name) + '</p>' +
+          '<h1 class="title" style="margin-top:4px">' + naira(st.amount) + '</h1>' +
+          (r.fee ? '<div class="card" style="margin-top:16px;padding:14px 16px"><p class="t" style="font-weight:700">A ' + r.fee + '% fee applies</p><p class="s" style="margin-top:4px">Moving money between your own pockets costs ' + r.fee + '% on ' + disciplineLevel() + ', available in ' + r.days + ' day' + (r.days === 1 ? '' : 's') + '.</p></div>' : '') +
+          '<div class="card" style="margin-top:14px;padding:6px 16px">' +
+            '<div class="kv"><span>Amount requested</span><span>' + naira(st.amount) + '</span></div>' +
+            (r.fee ? '<div class="kv"><span>Transfer fee (' + r.fee + '%)</span><span>−' + naira(feeKobo) + '</span></div>' : '') +
+            '<div class="kv"><span>' + esc(to.name) + ' receives</span><span>' + naira(netKobo) + '</span></div>' +
+          '</div>' +
+          '<p class="err" id="err" hidden></p>' +
+          '<div class="cta"><button class="btn btn-ink" id="confirm">Confirm transfer</button><button class="btn btn-text" id="cancel">Cancel</button></div>');
+        $('#cancel').onclick = function () { st.step = 'form'; draw(); };
+        $('#confirm').onclick = function () {
+          var btn = this;
+          busy(btn, true, 'Moving');
+          api('/enough/purposes/transfer', { method: 'POST', body: { fromPurposeId: st.fromId, toPurposeId: st.toId, amountKobo: st.amount } })
+            .then(function (result) {
+              S.purposes = null;
+              loadMoney().catch(function () {}).then(function () { moveResult(result); });
+            })
+            .catch(function (x) { busy(btn, false); showErr($('#err'), x.message); });
+        };
+        return;
+      }
+
+      screen(topbar('Move money', 'plan') +
+        '<p class="eyebrow">From</p><div class="chips" style="margin-top:8px">' +
+          ps.map(function (p, i) { return '<button class="chip" data-from="' + esc(p.id) + '" aria-pressed="' + (st.fromId === p.id) + '"><span class="dot" style="background:' + colorFor(i) + '"></span>' + esc(p.name) + '</button>'; }).join('') +
+        '</div><p class="hint" id="avail" style="margin-top:4px"></p>' +
+        '<p class="eyebrow" style="margin-top:14px">To</p><div class="chips" style="margin-top:8px">' +
+          ps.filter(function (p) { return p.id !== st.fromId; }).map(function (p, i) { return '<button class="chip" data-to="' + esc(p.id) + '" aria-pressed="' + (st.toId === p.id) + '">' + esc(p.name) + '</button>'; }).join('') +
+        '</div>' +
+        '<p class="eyebrow" style="margin-top:14px">Amount</p>' +
+        '<div class="amount"><span>₦</span><input id="amt" inputmode="decimal" placeholder="0" aria-label="Amount in naira"></div>' +
+        (r.fee ? '<p class="hint">' + r.fee + '% fee applies on ' + disciplineLevel() + ' — available in ' + r.days + ' day' + (r.days === 1 ? '' : 's') + '.</p>' : '<p class="hint">No fee on beginner — available instantly.</p>') +
+        '<p class="err" id="err" hidden></p>' +
+        '<div class="cta"><button class="btn btn-ink" id="next">Continue</button></div>',
+        { nav: true });
+
+      function paintAvail() { $('#avail').innerHTML = esc(from.name) + ': <b>' + naira(spendable(from)) + '</b> available'; }
+      paintAvail();
+      $$('[data-from]').forEach(function (b) {
+        b.onclick = function () {
+          st.fromId = b.getAttribute('data-from');
+          if (st.toId === st.fromId) st.toId = ps.filter(function (p) { return p.id !== st.fromId; })[0].id;
+          draw();
+        };
+      });
+      $$('[data-to]').forEach(function (b) { b.onclick = function () { st.toId = b.getAttribute('data-to'); draw(); }; });
+      var amt = $('#amt');
+      amt.oninput = function () { amt.value = fmtTyping(amt.value); };
+      amt.value = st.amount ? fmtTyping(String(st.amount / 100)) : '';
+      $('#next').onclick = function () {
+        var err = $('#err'), amountKobo = toKobo(amt.value);
+        if (!amountKobo) return showErr(err, 'Enter an amount.');
+        if (amountKobo > spendable(from)) return showErr(err, 'More than what\'s available in ' + from.name + '.');
+        st.amount = amountKobo;
+        st.step = 'confirm';
+        draw();
+      };
+    }
+    draw();
+  };
+
+  function moveResult(r) {
+    history.replaceState(null, '', '#/plan');
+    screen('<div class="result"><div class="badge" style="background:var(--orange);color:var(--ink)">' + I.check + '</div><h1 class="title">Moved</h1><p class="lede">' + naira(r.netKobo) + ' to ' + esc(r.toPurpose.name) + '</p></div>' +
+      '<div class="card" style="margin-top:22px;padding:6px 16px">' +
+        '<div class="kv"><span>From</span><span>' + esc(r.fromPurpose.name) + '</span></div>' +
+        '<div class="kv"><span>New ' + esc(r.fromPurpose.name) + ' balance</span><span>' + naira(r.fromPurpose.balanceKobo) + '</span></div>' +
+        (Number(r.feeKobo) ? '<div class="kv"><span>Transfer fee</span><span>' + naira(r.feeKobo) + '</span></div>' : '') +
+        '<div class="kv"><span>New ' + esc(r.toPurpose.name) + ' balance</span><span>' + naira(r.toPurpose.balanceKobo) + '</span></div>' +
+      '</div>' +
+      (Number(r.feeKobo) ? '<p class="footnote" style="margin-top:12px">The ' + esc(disciplineLevel()) + ' fee is kept by Enough.</p>' : '') +
+      '<div class="cta"><button class="btn btn-sun" id="done">Done</button></div>');
+    $('#done').onclick = function () { go('plan', null, true); };
+  }
 
   /* =================================================================
      SCREENS: Activity tab
@@ -1191,6 +1299,7 @@ textarea.input{height:auto;min-height:160px;padding:14px 16px;line-height:1.5;re
         return '<p class="day">' + g.l + '</p><div class="list">' + g.items.map(function (e) {
           if (e.type === 'deposit') return '<div class="row"><span class="ico" style="background:var(--good-soft);color:var(--good)">' + I.arrowIn + '</span><div><p class="t">Money in</p><p class="s">' + dTime(e.occurredAt) + '</p></div><p class="r money in" style="font-size:16px">+' + naira(e.amountKobo) + '</p></div>';
           if (e.type === 'allocation') return '<div class="row"><span class="ico" style="background:var(--sun-pale);color:var(--amber)">' + I.split + '</span><div><p class="t">Split to ' + esc(e.purposeName || 'a purpose') + '</p><p class="s">' + dTime(e.occurredAt) + '</p></div><p class="r money muted" style="font-size:15px">' + naira(e.amountKobo) + '</p></div>';
+          if (e.type === 'pocket_transfer') return '<div class="row"><span class="ico" style="background:var(--sun-pale);color:var(--amber)">' + I.split + '</span><div><p class="t">' + esc(e.fromPurposeName || '') + ' → ' + esc(e.toPurposeName || '') + '</p><p class="s">' + dTime(e.occurredAt) + (Number(e.feeKobo) ? ' · ' + naira(e.feeKobo) + ' fee' : '') + '</p></div><p class="r money muted" style="font-size:15px">' + naira(e.amountKobo) + '</p></div>';
           var st = e.paymentStatus || 'processing';
           return '<div class="row"><span class="ico" style="background:var(--line-soft);color:var(--ink)">' + I.send + '</span><div><p class="t">' + esc(e.recipientAccountName || 'Payment') + '</p><p class="s">' + dTime(e.occurredAt) + (st !== 'completed' ? ' · <span class="' + (st === 'failed' ? 'pill bad' : 'pill wait') + '" style="padding:1px 7px;font-size:11px">' + (st === 'failed' ? 'Failed, refunded' : 'Processing') + '</span>' : '') + '</p></div><p class="r money" style="font-size:16px;' + (st === 'failed' ? 'text-decoration:line-through;color:var(--faint)' : '') + '">−' + naira(e.amountKobo) + '</p></div>';
         }).join('') + '</div>';
@@ -1221,6 +1330,7 @@ textarea.input{height:auto;min-height:160px;padding:14px 16px;line-height:1.5;re
       '<div class="section-h"><h3>Your plan</h3></div><div class="list">' +
         '<button class="row" id="desc"><div><p class="t">About your life</p><p class="s" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">' + esc(a.description || 'Not written yet') + '</p></div>' + I.chev + '</button>' +
         '<button class="row" id="pace"><div><p class="t">Pacing</p><p class="s">' + LEVELS.filter(function (l) { return l[0] === level(); })[0][1] + '</p></div>' + I.chev + '</button>' +
+        '<button class="row" id="discipline"><div><p class="t">Discipline level</p><p class="s">' + DISCIPLINE_LEVELS.filter(function (l) { return l[0] === disciplineLevel(); })[0][1] + (disciplineLockedUntil() ? ' · locked till ' + new Date(disciplineLockedUntil()).toLocaleDateString() : '') + '</p></div>' + I.chev + '</button>' +
       '</div>' +
       '<div class="section-h"><h3>Help</h3></div><div class="list">' +
         '<a class="row" href="mailto:Gbadeboadebayo1000@gmail.com" style="color:inherit;text-decoration:none"><div><p class="t">Contact support</p><p class="s">Gbadeboadebayo1000@gmail.com</p></div>' + I.chev + '</a>' +
@@ -1240,6 +1350,32 @@ textarea.input{height:auto;min-height:160px;padding:14px 16px;line-height:1.5;re
     };
     $('#desc').onclick = function () { go('describe'); };
     $('#pace').onclick = function () { go('plan'); setTimeout(function () { var b = $('#lvl'); if (b) b.click(); }, 50); };
+    $('#discipline').onclick = function () {
+      var lockedUntil = disciplineLockedUntil();
+      var el = openSheet('<h2>Discipline level</h2><p class="lede">Sets the fee and wait when you move money between your own pockets mid-month.</p>' +
+        (lockedUntil ? '<p class="hint">Locked until ' + new Date(lockedUntil).toLocaleDateString() + '.</p>' : '') +
+        '<div class="levels">' + DISCIPLINE_LEVELS.map(function (l) {
+          return '<button type="button" class="level" data-dl="' + l[0] + '" aria-pressed="' + (disciplineLevel() === l[0]) + '"><span class="radio"></span><div><b>' + l[1] + '</b><span>' + l[2] + '</span></div></button>';
+        }).join('') + '</div>');
+      function submit(lvl) {
+        api('/enough/account/strictness', { method: 'PATCH', body: { level: lvl } }).then(function (a) {
+          S.account = a; closeSheet(); routes.profile();
+          toast('Discipline level set to ' + DISCIPLINE_LEVELS.filter(function (x) { return x[0] === lvl; })[0][1]);
+        }).catch(function (x) { closeSheet(); toast(x.message, true); });
+      }
+      $$('[data-dl]', el).forEach(function (b) {
+        b.onclick = function () {
+          var lvl = b.getAttribute('data-dl');
+          if (lvl === disciplineLevel()) { closeSheet(); return; }
+          if (lvl === 'beginner') { submit(lvl); return; }
+          var label = DISCIPLINE_LEVELS.filter(function (x) { return x[0] === lvl; })[0][1];
+          el.innerHTML = '<div class="grab"></div><h2>You\'ll be on ' + label + ' for the next 30 days</h2><p class="lede">After that, you can switch levels again.</p>' +
+            '<div class="cta"><button class="btn btn-ink" id="dl-ok">OK, set it</button><button class="btn btn-text" id="dl-cancel">Cancel</button></div>';
+          $('#dl-ok', el).onclick = function () { submit(lvl); };
+          $('#dl-cancel', el).onclick = function () { closeSheet(); };
+        };
+      });
+    };
     $('#out').onclick = function () { signOut(); };
   };
 

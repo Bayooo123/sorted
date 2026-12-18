@@ -185,6 +185,22 @@ footer.foot{text-align:center;padding:30px 0;font-size:13px;color:var(--muted)}
     return '₦' + naira.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
+  // "Financial discipline plans" — mirrors EnoughPurposesService's own
+  // STRICTNESS_RULES so the preview here matches what the server actually
+  // charges. Keyed by EnoughAccountView.strictnessLevel.
+  var STRICTNESS_RULES = { beginner: { fee: 0, days: 0 }, intermediate: { fee: 2, days: 3 }, hardcore: { fee: 3, days: 5 } };
+  var DISCIPLINE_LEVELS = [
+    ['beginner', 'Beginner', 'Move money between pockets anytime — no fee, available right away.'],
+    ['intermediate', 'Intermediate', '2% fee, available in 3 days. Locks your level for 30 days.'],
+    ['hardcore', 'Hardcore', '3% fee, available in 5 days. Locks your level for 30 days.'],
+  ];
+  function disciplineLevelOf(view) { return (view && view.strictnessLevel) || 'beginner'; }
+  function disciplineRuleOf(view) { return STRICTNESS_RULES[disciplineLevelOf(view)]; }
+  function disciplineLockedUntilOf(view) {
+    var u = view && view.strictnessLockedUntil;
+    return u && new Date(u) > new Date() ? u : null;
+  }
+
   function formatAccountNumber(num) {
     if (!num) return '';
     return String(num).replace(/(\d{3})(?=\d)/g, '$1 ').trim();
@@ -497,6 +513,8 @@ footer.foot{text-align:center;padding:30px 0;font-size:13px;color:var(--muted)}
   var activeUi = {
     allocatingPurposeId: null, showCreateForm: false, pinMode: null, planPreview: null,
     viewingTranchesId: null, trancheData: null, unlockingTrancheId: null, editingScheduleId: null, addingId: false,
+    movingMoney: false, moveStep: 'pick', moveDraft: null,
+    pickingDiscipline: false, disciplinePendingLevel: null,
   };
 
   var TABS = [['home', 'Home'], ['savings', 'Savings'], ['payment', 'Pay'], ['history', 'History'], ['profile', 'Profile']];
@@ -613,7 +631,65 @@ footer.foot{text-align:center;padding:30px 0;font-size:13px;color:var(--muted)}
         : '');
   }
 
-  function renderSavingsTab(view, purposes, purposesError) {
+  function moveFormHtml(view, purposes) {
+    var draft = activeUi.moveDraft;
+    function options(key) {
+      return purposes.map(function (p) {
+        return '<option value="' + p.id + '"' + (draft && draft[key] === p.id ? ' selected' : '') + '>' + escapeHtml(p.name) + ' — ' + formatNaira(p.balanceKobo) + '</option>';
+      }).join('');
+    }
+    var rule = disciplineRuleOf(view);
+    return '<form id="move-money-form">' +
+      '<label for="move-from">From</label><select id="move-from">' + options('fromPurposeId') + '</select>' +
+      '<label for="move-to">To</label><select id="move-to">' + options('toPurposeId') + '</select>' +
+      '<label for="move-amount">Amount (₦)</label>' +
+      '<input id="move-amount" type="number" min="0.01" step="0.01" required' + (draft ? ' value="' + (Number(draft.amountKobo) / 100) + '"' : '') + '>' +
+      '<p class="hint" style="margin-top:10px">' + (rule.fee ? rule.fee + '% fee, available in ' + rule.days + ' day' + (rule.days === 1 ? '' : 's') + '.' : 'No fee — available right away.') + '</p>' +
+      '<div class="btn-small-row">' +
+        '<button type="submit" class="btn btn-small btn-primary-small">Continue</button>' +
+        '<button type="button" class="btn btn-small btn-ghost-small" id="cancel-move-money-btn">Cancel</button>' +
+      '</div>' +
+      '</form>';
+  }
+
+  function moveConfirmHtml(view, purposes) {
+    var d = activeUi.moveDraft;
+    var fromPurpose = purposes.filter(function (p) { return p.id === d.fromPurposeId; })[0];
+    var toPurpose = purposes.filter(function (p) { return p.id === d.toPurposeId; })[0];
+    var rule = disciplineRuleOf(view);
+    return '<div class="plan-review" style="margin-bottom:12px">' +
+      '<div class="row"><span class="muted">From</span><span>' + escapeHtml(fromPurpose ? fromPurpose.name : '') + '</span></div>' +
+      '<div class="row"><span class="muted">To</span><span>' + escapeHtml(toPurpose ? toPurpose.name : '') + '</span></div>' +
+      '<div class="row"><span class="muted">Amount</span><span>' + formatNaira(d.amountKobo) + '</span></div>' +
+      (Number(d.feeKobo) ? '<div class="row"><span class="muted">Fee (' + rule.fee + '%)</span><span>&minus; ' + formatNaira(d.feeKobo) + '</span></div>' : '') +
+      '<div class="row"><span class="muted">' + escapeHtml(toPurpose ? toPurpose.name : 'Destination') + ' gets</span><span>' + formatNaira(d.netKobo) + '</span></div>' +
+      (rule.days ? '<p class="hint" style="margin-top:8px">Available in ' + rule.days + ' day' + (rule.days === 1 ? '' : 's') + '.</p>' : '') +
+      '</div>' +
+      '<div class="btn-small-row">' +
+        '<button type="button" class="btn btn-small btn-primary-small" id="confirm-move-money-btn">Confirm</button>' +
+        '<button type="button" class="btn btn-small btn-ghost-small" id="back-move-money-btn">Back</button>' +
+      '</div>';
+  }
+
+  function disciplineBlurb(view) {
+    var rule = disciplineRuleOf(view);
+    return rule.fee
+      ? 'Push money from one pocket to another — ' + rule.fee + '% fee, available in ' + rule.days + ' day' + (rule.days === 1 ? '' : 's') + '.'
+      : 'Push money from one pocket to another — no fee, available right away.';
+  }
+
+  function moveMoneyCardHtml(view, purposes, moveError) {
+    if (purposes.length < 2) return '';
+    return '<div class="card">' +
+      '<p class="balance-label" style="margin-bottom:10px">Move money between pockets</p>' +
+      (moveError ? '<div class="banner error">' + escapeHtml(moveError) + '</div>' : '') +
+      (activeUi.movingMoney
+        ? (activeUi.moveStep === 'confirm' ? moveConfirmHtml(view, purposes) : moveFormHtml(view, purposes))
+        : '<p class="sub" style="margin:0 0 10px">' + disciplineBlurb(view) + '</p><button type="button" class="btn btn-primary" id="show-move-money-btn">Move money</button>') +
+      '</div>';
+  }
+
+  function renderSavingsTab(view, purposes, purposesError, moveError) {
     var purposeRows = purposes.map(function (p) {
       var isAllocating = activeUi.allocatingPurposeId === p.id;
       var isViewingTranches = activeUi.viewingTranchesId === p.id;
@@ -671,7 +747,8 @@ footer.foot{text-align:center;padding:30px 0;font-size:13px;color:var(--muted)}
             '</div>' +
           '</form>'
         : '<button type="button" class="push-link" id="show-create-purpose" style="margin-top:12px">+ New purpose</button>') +
-      '</div>';
+      '</div>' +
+      moveMoneyCardHtml(view, purposes, moveError);
 
     Array.prototype.forEach.call(app.querySelectorAll('.push-link[data-purpose-id]'), function (btn) {
       btn.addEventListener('click', function () {
@@ -842,6 +919,70 @@ footer.foot{text-align:center;padding:30px 0;font-size:13px;color:var(--muted)}
         });
       });
     }
+
+    var showMoveBtn = document.getElementById('show-move-money-btn');
+    if (showMoveBtn) {
+      showMoveBtn.addEventListener('click', function () {
+        activeUi.movingMoney = true;
+        activeUi.moveStep = 'pick';
+        renderSavingsTab(view, purposes);
+      });
+    }
+    var cancelMoveBtn = document.getElementById('cancel-move-money-btn');
+    if (cancelMoveBtn) {
+      cancelMoveBtn.addEventListener('click', function () {
+        activeUi.movingMoney = false;
+        activeUi.moveDraft = null;
+        renderSavingsTab(view, purposes);
+      });
+    }
+    var moveForm = document.getElementById('move-money-form');
+    if (moveForm) {
+      moveForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var fromPurposeId = document.getElementById('move-from').value;
+        var toPurposeId = document.getElementById('move-to').value;
+        if (fromPurposeId === toPurposeId) { renderSavingsTab(view, purposes, null, 'Pick two different pockets.'); return; }
+        var nairaAmount = parseFloat(document.getElementById('move-amount').value);
+        if (!nairaAmount || nairaAmount <= 0) { renderSavingsTab(view, purposes, null, 'Enter an amount.'); return; }
+        var amountKobo = Math.round(nairaAmount * 100);
+        var fromPurpose = purposes.filter(function (p) { return p.id === fromPurposeId; })[0];
+        var available = fromPurpose ? Number(fromPurpose.balanceKobo) - Number(fromPurpose.lockedKobo) : 0;
+        if (amountKobo > available) { renderSavingsTab(view, purposes, null, 'Not enough available in that pocket.'); return; }
+        var rule = disciplineRuleOf(view);
+        var feeKobo = Math.floor(amountKobo * rule.fee / 100);
+        activeUi.moveDraft = { fromPurposeId: fromPurposeId, toPurposeId: toPurposeId, amountKobo: amountKobo, feeKobo: feeKobo, netKobo: amountKobo - feeKobo };
+        activeUi.moveStep = 'confirm';
+        renderSavingsTab(view, purposes);
+      });
+    }
+    var backMoveBtn = document.getElementById('back-move-money-btn');
+    if (backMoveBtn) {
+      backMoveBtn.addEventListener('click', function () {
+        activeUi.moveStep = 'pick';
+        renderSavingsTab(view, purposes);
+      });
+    }
+    var confirmMoveBtn = document.getElementById('confirm-move-money-btn');
+    if (confirmMoveBtn) {
+      confirmMoveBtn.addEventListener('click', function () {
+        var d = activeUi.moveDraft;
+        confirmMoveBtn.disabled = true;
+        confirmMoveBtn.textContent = 'Moving…';
+        api('/enough/purposes/transfer', {
+          method: 'POST', auth: true,
+          body: { fromPurposeId: d.fromPurposeId, toPurposeId: d.toPurposeId, amountKobo: d.amountKobo },
+        }).then(function () {
+          activeUi.movingMoney = false;
+          activeUi.moveStep = 'pick';
+          activeUi.moveDraft = null;
+          loadAccount();
+        }).catch(function (err) {
+          activeUi.moveStep = 'pick';
+          renderSavingsTab(view, purposes, null, err.message);
+        });
+      });
+    }
   }
 
   // ---------- Make Payment tab ----------
@@ -1000,6 +1141,18 @@ footer.foot{text-align:center;padding:30px 0;font-size:13px;color:var(--muted)}
       return;
     }
     var rows = entries.map(function (e) {
+      if (e.type === 'pocket_transfer') {
+        var label = escapeHtml(e.fromPurposeName || '') + ' → ' + escapeHtml(e.toPurposeName || '');
+        return (
+          '<div class="history-row">' +
+            '<div class="history-row-main">' +
+              '<span class="history-label">' + label + '</span>' +
+              '<span class="history-amount-out">' + formatNaira(e.amountKobo) + '</span>' +
+            '</div>' +
+            '<span class="history-date">' + formatHistoryDate(e.occurredAt) + (Number(e.feeKobo) ? ' · ' + formatNaira(e.feeKobo) + ' fee' : '') + '</span>' +
+          '</div>'
+        );
+      }
       var isDeposit = e.type === 'deposit';
       var label = isDeposit ? 'Deposit received' : 'Pushed into ' + escapeHtml(e.purposeName || '');
       return (
@@ -1054,7 +1207,38 @@ footer.foot{text-align:center;padding:30px 0;font-size:13px;color:var(--muted)}
       '</div>';
   }
 
-  function renderProfileTab(view, me, bannerError, idDocError) {
+  function disciplineLabelOf(level) {
+    var found = DISCIPLINE_LEVELS.filter(function (d) { return d[0] === level; })[0];
+    return found ? found[1] : level;
+  }
+
+  function disciplineCardBodyHtml(view) {
+    var lockedUntil = disciplineLockedUntilOf(view);
+    if (activeUi.disciplinePendingLevel) {
+      return '<p class="hint" style="margin:0 0 10px">You\'ll be on ' + disciplineLabelOf(activeUi.disciplinePendingLevel) + ' for the next 30 days — you won\'t be able to switch again until then. Continue?</p>' +
+        '<div class="btn-small-row">' +
+          '<button type="button" class="btn btn-small btn-primary-small" id="confirm-discipline-btn">OK, set it</button>' +
+          '<button type="button" class="btn btn-small btn-ghost-small" id="cancel-discipline-confirm-btn">Cancel</button>' +
+        '</div>';
+    }
+    if (activeUi.pickingDiscipline) {
+      var options = DISCIPLINE_LEVELS.map(function (d) {
+        var isCurrent = d[0] === disciplineLevelOf(view);
+        return '<button type="button" class="btn discipline-option" data-level="' + d[0] + '" style="width:100%;height:auto;flex-direction:column;align-items:flex-start;padding:12px 14px;margin-top:8px;text-align:left;background:transparent;color:var(--ink);border:' + (isCurrent ? '2px solid var(--ink)' : '1px solid var(--line)') + '">' +
+          '<span style="font-weight:700;font-size:15px">' + d[1] + (isCurrent ? ' · Current' : '') + '</span>' +
+          '<span class="muted" style="font-size:12.5px;margin-top:2px;font-weight:400">' + d[2] + '</span>' +
+        '</button>';
+      }).join('');
+      return options +
+        '<div class="btn-small-row" style="margin-top:12px">' +
+          '<button type="button" class="btn btn-small btn-ghost-small" id="cancel-discipline-pick-btn">Cancel</button>' +
+        '</div>';
+    }
+    return '<div class="row"><span style="font-size:16px;font-weight:700">' + disciplineLabelOf(disciplineLevelOf(view)) + '</span><button type="button" class="push-link" id="change-discipline-btn">Change</button></div>' +
+      (lockedUntil ? '<p class="hint" style="margin-top:8px">Locked until ' + new Date(lockedUntil).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' }) + '.</p>' : '');
+  }
+
+  function renderProfileTab(view, me, bannerError, idDocError, disciplineError) {
     var el = document.getElementById('tab-content');
     var pinMode = activeUi.pinMode;
     el.innerHTML =
@@ -1088,6 +1272,11 @@ footer.foot{text-align:center;padding:30px 0;font-size:13px;color:var(--muted)}
         '<button type="button" class="btn btn-small btn-ghost-small" id="generate-plan-btn">Generate my plan</button>' +
       '</div>' +
       (activeUi.planPreview ? '<div style="margin-top:16px;padding-top:16px;border-top:1px dashed var(--line)"><p class="balance-label" style="margin-bottom:10px">Suggested plan — review and adjust</p>' + planReviewHtml(activeUi.planPreview) + '</div>' : '') +
+      '</div>' +
+      '<div class="card">' +
+      '<p class="balance-label" style="margin-bottom:10px">Discipline level</p>' +
+      (disciplineError ? '<div class="banner error">' + escapeHtml(disciplineError) + '</div>' : '') +
+      disciplineCardBodyHtml(view) +
       '</div>' +
       '<div class="card">' +
       '<p class="balance-label" style="margin-bottom:10px">Transaction PIN</p>' +
@@ -1177,6 +1366,61 @@ footer.foot{text-align:center;padding:30px 0;font-size:13px;color:var(--muted)}
       });
     }
 
+    var changeDisciplineBtn = document.getElementById('change-discipline-btn');
+    if (changeDisciplineBtn) {
+      changeDisciplineBtn.addEventListener('click', function () {
+        activeUi.pickingDiscipline = true;
+        renderProfileTab(view, me);
+      });
+    }
+    var cancelDisciplinePickBtn = document.getElementById('cancel-discipline-pick-btn');
+    if (cancelDisciplinePickBtn) {
+      cancelDisciplinePickBtn.addEventListener('click', function () {
+        activeUi.pickingDiscipline = false;
+        renderProfileTab(view, me);
+      });
+    }
+    Array.prototype.forEach.call(app.querySelectorAll('.discipline-option'), function (btn) {
+      btn.addEventListener('click', function () {
+        var level = btn.getAttribute('data-level');
+        if (level === disciplineLevelOf(view)) {
+          activeUi.pickingDiscipline = false;
+          renderProfileTab(view, me);
+          return;
+        }
+        if (level === 'beginner') {
+          submitDisciplineLevel(view, me, level);
+          return;
+        }
+        activeUi.disciplinePendingLevel = level;
+        renderProfileTab(view, me);
+      });
+    });
+    var cancelDisciplineConfirmBtn = document.getElementById('cancel-discipline-confirm-btn');
+    if (cancelDisciplineConfirmBtn) {
+      cancelDisciplineConfirmBtn.addEventListener('click', function () {
+        activeUi.disciplinePendingLevel = null;
+        renderProfileTab(view, me);
+      });
+    }
+    var confirmDisciplineBtn = document.getElementById('confirm-discipline-btn');
+    if (confirmDisciplineBtn) {
+      confirmDisciplineBtn.addEventListener('click', function () {
+        submitDisciplineLevel(view, me, activeUi.disciplinePendingLevel);
+      });
+    }
+    function submitDisciplineLevel(view, me, level) {
+      api('/enough/account/strictness', { method: 'PATCH', auth: true, body: { level: level } }).then(function () {
+        activeUi.pickingDiscipline = false;
+        activeUi.disciplinePendingLevel = null;
+        loadAccount();
+      }).catch(function (err) {
+        activeUi.pickingDiscipline = false;
+        activeUi.disciplinePendingLevel = null;
+        renderProfileTab(view, me, null, null, err.message);
+      });
+    }
+
     var setBtn = document.getElementById('set-pin-btn');
     if (setBtn) setBtn.addEventListener('click', function () { activeUi.pinMode = 'set'; renderProfileTab(view, me); });
     var changeBtn = document.getElementById('change-pin-btn');
@@ -1219,6 +1463,8 @@ footer.foot{text-align:center;padding:30px 0;font-size:13px;color:var(--muted)}
     activeUi = {
       allocatingPurposeId: null, showCreateForm: false, pinMode: null, planPreview: null,
       viewingTranchesId: null, trancheData: null, unlockingTrancheId: null, editingScheduleId: null, addingId: false,
+      movingMoney: false, moveStep: 'pick', moveDraft: null,
+      pickingDiscipline: false, disciplinePendingLevel: null,
     };
     renderAuthScreen('login');
   }
