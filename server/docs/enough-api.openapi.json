@@ -435,6 +435,37 @@
         ]
       }
     },
+    "/enough/account/income": {
+      "patch": {
+        "operationId": "EnoughController_setIncome",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetIncomeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnoughAccountViewResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Enough - Account"
+        ]
+      }
+    },
     "/enough/purposes": {
       "get": {
         "operationId": "EnoughPurposesController_list",
@@ -1326,6 +1357,21 @@
             "type": "string",
             "nullable": true,
             "description": "Null when not locked (always true for beginner) — otherwise the level can't change again until this date."
+          },
+          "paydayDayOfMonth": {
+            "type": "number",
+            "nullable": true,
+            "description": "Day of the month the user gets paid — null until set."
+          },
+          "incomeKobo": {
+            "type": "string",
+            "nullable": true,
+            "description": "Expected income per pay period, in kobo — null until set."
+          },
+          "nextPaydayAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "Derived from paydayDayOfMonth relative to now — null whenever that is."
           }
         },
         "required": [
@@ -1339,7 +1385,10 @@
           "hasTransactionPin",
           "description",
           "strictnessLevel",
-          "strictnessLockedUntil"
+          "strictnessLockedUntil",
+          "paydayDayOfMonth",
+          "incomeKobo",
+          "nextPaydayAt"
         ]
       },
       "AddIdentityDocumentDto": {
@@ -1520,6 +1569,26 @@
         },
         "required": [
           "description"
+        ]
+      },
+      "SetIncomeDto": {
+        "type": "object",
+        "properties": {
+          "paydayDayOfMonth": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 31,
+            "description": "Day of the month you get paid. A day past a given month's length (e.g. 31 in February) clamps to that month's last day."
+          },
+          "incomeKobo": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Expected income per pay period, in kobo."
+          }
+        },
+        "required": [
+          "paydayDayOfMonth",
+          "incomeKobo"
         ]
       },
       "PurposeViewResponseDto": {

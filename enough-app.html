@@ -185,6 +185,11 @@ footer.foot{text-align:center;padding:30px 0;font-size:13px;color:var(--muted)}
     return '₦' + naira.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
+  function ordinal(n) {
+    var s = ['th', 'st', 'nd', 'rd'], v = n % 100;
+    return n + (s[(v - 20) % 10] || s[v] || s[0]);
+  }
+
   // "Financial discipline plans" — mirrors EnoughPurposesService's own
   // STRICTNESS_RULES so the preview here matches what the server actually
   // charges. Keyed by EnoughAccountView.strictnessLevel.
@@ -515,6 +520,7 @@ footer.foot{text-align:center;padding:30px 0;font-size:13px;color:var(--muted)}
     viewingTranchesId: null, trancheData: null, unlockingTrancheId: null, editingScheduleId: null, addingId: false,
     movingMoney: false, moveStep: 'pick', moveDraft: null,
     pickingDiscipline: false, disciplinePendingLevel: null,
+    editingIncome: false,
   };
 
   var TABS = [['home', 'Home'], ['savings', 'Savings'], ['payment', 'Pay'], ['history', 'History'], ['profile', 'Profile']];
@@ -1238,7 +1244,24 @@ footer.foot{text-align:center;padding:30px 0;font-size:13px;color:var(--muted)}
       (lockedUntil ? '<p class="hint" style="margin-top:8px">Locked until ' + new Date(lockedUntil).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' }) + '.</p>' : '');
   }
 
-  function renderProfileTab(view, me, bannerError, idDocError, disciplineError) {
+  function incomeCardBodyHtml(view) {
+    if (activeUi.editingIncome) {
+      return '<label for="payday-day">Day of the month you\'re paid</label>' +
+        '<input id="payday-day" inputmode="numeric" maxlength="2" placeholder="e.g. 25" value="' + (view.paydayDayOfMonth || '') + '">' +
+        '<label for="income-amt">Expected income (\u20a6)</label>' +
+        '<input id="income-amt" type="number" min="0.01" step="0.01" value="' + (view.incomeKobo ? Number(view.incomeKobo) / 100 : '') + '">' +
+        '<div class="btn-small-row">' +
+          '<button type="button" class="btn btn-small btn-primary-small" id="save-income-btn">Save</button>' +
+          '<button type="button" class="btn btn-small btn-ghost-small" id="cancel-income-btn">Cancel</button>' +
+        '</div>';
+    }
+    return '<p class="sub" style="margin:0 0 10px">' + (view.paydayDayOfMonth
+      ? 'Paid on the ' + ordinal(view.paydayDayOfMonth) + (view.incomeKobo ? ' \u00b7 ' + formatNaira(view.incomeKobo) : '')
+      : 'Not set yet \u2014 used to show how much is safe to spend until your next payday.') + '</p>' +
+      '<button type="button" class="btn btn-primary" id="edit-income-btn">' + (view.paydayDayOfMonth ? 'Edit' : 'Set income & payday') + '</button>';
+  }
+
+  function renderProfileTab(view, me, bannerError, idDocError, disciplineError, incomeError) {
     var el = document.getElementById('tab-content');
     var pinMode = activeUi.pinMode;
     el.innerHTML =
@@ -1272,6 +1295,11 @@ footer.foot{text-align:center;padding:30px 0;font-size:13px;color:var(--muted)}
         '<button type="button" class="btn btn-small btn-ghost-small" id="generate-plan-btn">Generate my plan</button>' +
       '</div>' +
       (activeUi.planPreview ? '<div style="margin-top:16px;padding-top:16px;border-top:1px dashed var(--line)"><p class="balance-label" style="margin-bottom:10px">Suggested plan — review and adjust</p>' + planReviewHtml(activeUi.planPreview) + '</div>' : '') +
+      '</div>' +
+      '<div class="card">' +
+      '<p class="balance-label" style="margin-bottom:10px">Income &amp; payday</p>' +
+      (incomeError ? '<div class="banner error">' + escapeHtml(incomeError) + '</div>' : '') +
+      incomeCardBodyHtml(view) +
       '</div>' +
       '<div class="card">' +
       '<p class="balance-label" style="margin-bottom:10px">Discipline level</p>' +
@@ -1421,6 +1449,38 @@ footer.foot{text-align:center;padding:30px 0;font-size:13px;color:var(--muted)}
       });
     }
 
+    var editIncomeBtn = document.getElementById('edit-income-btn');
+    if (editIncomeBtn) {
+      editIncomeBtn.addEventListener('click', function () {
+        activeUi.editingIncome = true;
+        renderProfileTab(view, me);
+      });
+    }
+    var cancelIncomeBtn = document.getElementById('cancel-income-btn');
+    if (cancelIncomeBtn) {
+      cancelIncomeBtn.addEventListener('click', function () {
+        activeUi.editingIncome = false;
+        renderProfileTab(view, me);
+      });
+    }
+    var saveIncomeBtn = document.getElementById('save-income-btn');
+    if (saveIncomeBtn) {
+      saveIncomeBtn.addEventListener('click', function () {
+        var day = parseInt(document.getElementById('payday-day').value, 10);
+        var nairaAmount = parseFloat(document.getElementById('income-amt').value);
+        if (!day || day < 1 || day > 31) { renderProfileTab(view, me, null, null, null, 'Enter a day between 1 and 31.'); return; }
+        if (!nairaAmount || nairaAmount <= 0) { renderProfileTab(view, me, null, null, null, 'Enter your expected income.'); return; }
+        saveIncomeBtn.disabled = true;
+        saveIncomeBtn.textContent = 'Saving…';
+        api('/enough/account/income', { method: 'PATCH', auth: true, body: { paydayDayOfMonth: day, incomeKobo: Math.round(nairaAmount * 100) } }).then(function () {
+          activeUi.editingIncome = false;
+          loadAccount();
+        }).catch(function (err) {
+          renderProfileTab(view, me, null, null, null, err.message);
+        });
+      });
+    }
+
     var setBtn = document.getElementById('set-pin-btn');
     if (setBtn) setBtn.addEventListener('click', function () { activeUi.pinMode = 'set'; renderProfileTab(view, me); });
     var changeBtn = document.getElementById('change-pin-btn');
@@ -1465,6 +1525,7 @@ footer.foot{text-align:center;padding:30px 0;font-size:13px;color:var(--muted)}
       viewingTranchesId: null, trancheData: null, unlockingTrancheId: null, editingScheduleId: null, addingId: false,
       movingMoney: false, moveStep: 'pick', moveDraft: null,
       pickingDiscipline: false, disciplinePendingLevel: null,
+      editingIncome: false,
     };
     renderAuthScreen('login');
   }

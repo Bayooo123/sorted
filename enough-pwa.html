@@ -316,6 +316,7 @@ textarea.input{height:auto;min-height:160px;padding:14px 16px;line-height:1.5;re
     var dp = opts && opts.exact ? 2 : (n % 1 ? 2 : 0);
     return '₦' + n.toLocaleString('en-NG', { minimumFractionDigits: dp, maximumFractionDigits: dp });
   }
+  function ordinal(n) { var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
   function first(name) { return String(name || '').trim().split(/\s+/)[0] || 'there'; }
   function initials(name) { var p = String(name || '').trim().split(/\s+/); return ((p[0] || '')[0] || '') + ((p[1] || '')[0] || ''); }
   function acctNum(n) { return String(n || '').replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3'); }
@@ -1331,6 +1332,7 @@ textarea.input{height:auto;min-height:160px;padding:14px 16px;line-height:1.5;re
         '<button class="row" id="desc"><div><p class="t">About your life</p><p class="s" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">' + esc(a.description || 'Not written yet') + '</p></div>' + I.chev + '</button>' +
         '<button class="row" id="pace"><div><p class="t">Pacing</p><p class="s">' + LEVELS.filter(function (l) { return l[0] === level(); })[0][1] + '</p></div>' + I.chev + '</button>' +
         '<button class="row" id="discipline"><div><p class="t">Discipline level</p><p class="s">' + DISCIPLINE_LEVELS.filter(function (l) { return l[0] === disciplineLevel(); })[0][1] + (disciplineLockedUntil() ? ' · locked till ' + new Date(disciplineLockedUntil()).toLocaleDateString() : '') + '</p></div>' + I.chev + '</button>' +
+        '<button class="row" id="income"><div><p class="t">Income &amp; payday</p><p class="s">' + (a.paydayDayOfMonth ? 'Paid on the ' + ordinal(a.paydayDayOfMonth) + (a.incomeKobo ? ' · ' + naira(a.incomeKobo) : '') : 'Not set yet') + '</p></div>' + I.chev + '</button>' +
       '</div>' +
       '<div class="section-h"><h3>Help</h3></div><div class="list">' +
         '<a class="row" href="mailto:Gbadeboadebayo1000@gmail.com" style="color:inherit;text-decoration:none"><div><p class="t">Contact support</p><p class="s">Gbadeboadebayo1000@gmail.com</p></div>' + I.chev + '</a>' +
@@ -1375,6 +1377,25 @@ textarea.input{height:auto;min-height:160px;padding:14px 16px;line-height:1.5;re
           $('#dl-cancel', el).onclick = function () { closeSheet(); };
         };
       });
+    };
+    $('#income').onclick = function () {
+      var el = openSheet('<h2>Income &amp; payday</h2><p class="lede">Used to show how much is safe to spend until your next payday.</p>' +
+        '<div class="field"><label for="payday-day">Day of the month you\'re paid</label><input class="input" id="payday-day" inputmode="numeric" maxlength="2" placeholder="e.g. 25" value="' + (a.paydayDayOfMonth || '') + '"></div>' +
+        '<div class="field"><label for="income-amt">Expected income</label><div class="amount"><span>₦</span><input id="income-amt" inputmode="decimal" placeholder="0" value="' + (a.incomeKobo ? fmtTyping(String(kobo(a.incomeKobo) / 100)) : '') + '"></div></div>' +
+        '<p class="err" id="ierr" hidden></p><button class="btn btn-ink" id="income-save" style="margin-top:16px">Save</button>');
+      var amt = $('#income-amt', el); fitAmount(amt);
+      amt.oninput = function () { amt.value = fmtTyping(amt.value); fitAmount(amt); };
+      $('#income-save', el).onclick = function () {
+        var btn = this, err = $('#ierr', el);
+        var day = parseInt($('#payday-day', el).value, 10);
+        var incomeKobo = toKobo(amt.value);
+        if (!day || day < 1 || day > 31) return showErr(err, 'Enter a day between 1 and 31.');
+        if (!incomeKobo) return showErr(err, 'Enter your expected income.');
+        showErr(err, ''); busy(btn, true);
+        api('/enough/account/income', { method: 'PATCH', body: { paydayDayOfMonth: day, incomeKobo: incomeKobo } })
+          .then(function (acct) { S.account = acct; closeSheet(); routes.profile(); toast('Income & payday saved'); })
+          .catch(function (x) { busy(btn, false); showErr(err, x.message); });
+      };
     };
     $('#out').onclick = function () { signOut(); };
   };

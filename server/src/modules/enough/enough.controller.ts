@@ -10,6 +10,7 @@ import { AddIdentityDocumentDto } from './dto/add-identity-document.dto';
 import { SetTransactionPinDto } from './dto/set-transaction-pin.dto';
 import { SetStrictnessLevelDto } from './dto/set-strictness-level.dto';
 import { UpdateDescriptionDto } from './dto/update-description.dto';
+import { SetIncomeDto } from './dto/set-income.dto';
 import { MigrateToTransactPayByEmailDto } from './dto/migrate-to-transactpay-by-email.dto';
 import { ReconcileTransactPayDepositDto } from './dto/reconcile-transactpay-deposit.dto';
 import { TestCreditDto } from './dto/test-credit.dto';
@@ -88,6 +89,17 @@ export class EnoughController {
   async updateDescription(@CurrentUser() user: AuthenticatedUser, @Body() dto: UpdateDescriptionDto): Promise<OkResponseDto> {
     await this.accounts.updateDescription(user.userId, dto.description);
     return { ok: true };
+  }
+
+  /**
+   * Structured payday + income — see EnoughAccountsService.setIncome's doc
+   * comment on why this is separate from the free-text description above.
+   */
+  @ApiOkResponse({ type: EnoughAccountViewResponseDto })
+  @UseGuards(JwtAuthGuard)
+  @Patch('income')
+  setIncome(@CurrentUser() user: AuthenticatedUser, @Body() dto: SetIncomeDto): Promise<EnoughAccountViewResponseDto> {
+    return this.accounts.setIncome(user.userId, dto.paydayDayOfMonth, BigInt(dto.incomeKobo));
   }
 
   /**

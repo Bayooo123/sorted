@@ -184,6 +184,9 @@ export class EnoughAccountsService {
         description: null,
         strictnessLevel: 'beginner',
         strictnessLockedUntil: null,
+        paydayDayOfMonth: null,
+        incomeKobo: null,
+        nextPaydayAt: null,
       };
     }
 
@@ -210,6 +213,9 @@ export class EnoughAccountsService {
       description: account!.description,
       strictnessLevel: account!.strictnessLevel,
       strictnessLockedUntil: account!.strictnessLockedUntil?.toISOString() ?? null,
+      paydayDayOfMonth: account!.paydayDayOfMonth,
+      incomeKobo: account!.incomeKobo?.toString() ?? null,
+      nextPaydayAt: account!.paydayDayOfMonth ? EnoughAccountsService.nextPaydayFrom(account!.paydayDayOfMonth, new Date()).toISOString() : null,
     };
   }
 
@@ -218,6 +224,46 @@ export class EnoughAccountsService {
     const account = await this.prisma.enoughAccount.findUnique({ where: { userId } });
     if (!account) throw new NotFoundException('Open your Enough account first.');
     await this.prisma.enoughAccount.update({ where: { id: account.id }, data: { description } });
+  }
+
+  /**
+   * Structured payday + income (Screen 8's "Free to spend" / "X days of
+   * sun left" countdown needs a real date and amount, not prose a plan
+   * generator has to guess at — see EnoughAccount.paydayDayOfMonth's doc
+   * comment). Both set together since the design always collects them as
+   * one step; nothing stops a later call from changing either on its own.
+   */
+  async setIncome(userId: string, paydayDayOfMonth: number, incomeKobo: bigint): Promise<EnoughAccountView> {
+    const account = await this.prisma.enoughAccount.findUnique({ where: { userId } });
+    if (!account) throw new NotFoundException('Open your Enough account first.');
+    await this.prisma.enoughAccount.update({ where: { id: account.id }, data: { paydayDayOfMonth, incomeKobo } });
+    return this.getAccountView(userId);
+  }
+
+  private static daysInMonth(year: number, monthIndex: number): number {
+    return new Date(year, monthIndex + 1, 0).getDate();
+  }
+
+  /**
+   * The next occurrence of dayOfMonth strictly after `from` — clamped to
+   * the last day of a month too short to have that day (e.g. 31 in
+   * February becomes the 28th/29th). Exported as a static for
+   * EnoughAccountsService.spec to exercise directly without a live account.
+   */
+  static nextPaydayFrom(dayOfMonth: number, from: Date): Date {
+    const clampedDay = (year: number, monthIndex: number) => Math.min(dayOfMonth, EnoughAccountsService.daysInMonth(year, monthIndex));
+    let year = from.getFullYear();
+    let monthIndex = from.getMonth();
+    let candidate = new Date(year, monthIndex, clampedDay(year, monthIndex));
+    if (candidate <= from) {
+      monthIndex += 1;
+      if (monthIndex > 11) {
+        monthIndex = 0;
+        year += 1;
+      }
+      candidate = new Date(year, monthIndex, clampedDay(year, monthIndex));
+    }
+    return candidate;
   }
 
   /**

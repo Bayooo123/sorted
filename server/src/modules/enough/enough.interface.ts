@@ -30,6 +30,12 @@ export interface EnoughAccountView {
   strictnessLevel: EnoughStrictnessLevel;
   /** Null when not locked (always true for beginner) — otherwise the level can't change again until this date. */
   strictnessLockedUntil: string | null;
+  /** Day of the month (1-31) the user gets paid — null until set. */
+  paydayDayOfMonth: number | null;
+  /** Expected income per pay period, in kobo — null until set. */
+  incomeKobo: string | null;
+  /** Derived from paydayDayOfMonth relative to now — null whenever that is. See EnoughAccountsService.nextPaydayFrom. */
+  nextPaydayAt: string | null;
 }
 
 /**

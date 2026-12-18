@@ -968,6 +968,17 @@ model EnoughAccount {
   // created by hand without this ever being set.
   description String?
 
+  // Structured payday + income — deliberately separate from the free-text
+  // description above, which can't guarantee either is actually stated.
+  // Design's Screen 8 ("Free to spend" / "X days of sun left" countdown)
+  // needs a real date and amount to compute from, not prose a model has
+  // to guess at. paydayDayOfMonth is 1-31; a day past a given month's
+  // length clamps to that month's last day (EnoughAccountsService's own
+  // nextPaydayFrom helper). Both null until the user sets them — nothing
+  // else in Enough requires this.
+  paydayDayOfMonth Int?
+  incomeKobo       BigInt?
+
   // The "landing spot" — every deposit credits this balance first,
   // regardless of what the money is for (salary, side income, anything).
   // Not every deposit is salary to auto-split, so nothing here is
