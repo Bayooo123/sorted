@@ -9,6 +9,9 @@ import { KycDocumentTypeValue } from '../identity/kyc-document-type';
 /** Mirrors Bachs' own capability.status values exactly — see /connect/capabilities. */
 export type EnoughCapabilityStatus = 'unrequested' | 'restricted' | 'pending' | 'active' | 'unsupported';
 
+/** See the Prisma enum's own doc comment — governs transferBetweenPurposes' fee/delay. */
+export type EnoughStrictnessLevel = 'beginner' | 'intermediate' | 'hardcore';
+
 export interface EnoughAccountView {
   status: EnoughCapabilityStatus;
   /** Human-readable reason when not active (Bachs' status_details[].message) — null once active. */
@@ -24,6 +27,9 @@ export interface EnoughAccountView {
   hasTransactionPin: boolean;
   /** Free-text "describe yourself" — input to EnoughPlanService.generatePlan. Null until saved. */
   description: string | null;
+  strictnessLevel: EnoughStrictnessLevel;
+  /** Null when not locked (always true for beginner) — otherwise the level can't change again until this date. */
+  strictnessLockedUntil: string | null;
 }
 
 /**
@@ -72,10 +78,10 @@ export interface PlanPurpose {
   targetPercent: number;
 }
 
-/** PLAN.md "Enough: History tab" — a single chronological feed over EnoughDepositEvent + EnoughAllocationEvent. */
+/** PLAN.md "Enough: History tab" — a single chronological feed over EnoughDepositEvent + EnoughAllocationEvent + EnoughPaymentEvent + EnoughPocketTransferEvent. */
 export interface HistoryEntry {
   id: string;
-  type: 'deposit' | 'allocation' | 'payment';
+  type: 'deposit' | 'allocation' | 'payment' | 'pocket_transfer';
   amountKobo: string;
   occurredAt: string;
   /** Only set for type 'allocation' — which purpose the money was pushed into. */
@@ -83,6 +89,22 @@ export interface HistoryEntry {
   /** Only set for type 'payment'. */
   paymentStatus?: 'processing' | 'completed' | 'failed';
   recipientAccountName?: string;
+  /** Only set for type 'pocket_transfer'. */
+  fromPurposeName?: string;
+  toPurposeName?: string;
+  /** Only set for type 'pocket_transfer' — kept by Enough, already excluded from amountKobo's twin netKobo (not shown separately; amountKobo IS what left fromPurpose). */
+  feeKobo?: string;
+}
+
+/** EnoughPurposesService.transferBetweenPurposes' result — both purposes' new state plus the fee breakdown Screens 48/49 show before and after the move. */
+export interface PocketTransferResult {
+  fromPurpose: PurposeView;
+  toPurpose: PurposeView;
+  amountKobo: string;
+  feeKobo: string;
+  netKobo: string;
+  /** ISO timestamp — now, for beginner; otherwise when the delay (intermediate/hardcore) lifts. */
+  availableAt: string;
 }
 
 /** A named bucket money's been pushed into from the landing spot. See EnoughPurposesService. */

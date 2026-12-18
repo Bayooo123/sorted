@@ -43,38 +43,38 @@ enum AccountType {
 }
 
 model User {
-  id                  String    @id @default(cuid())
+  id                     String    @id @default(cuid())
   // Password-based auth (product decision, not in HANDOFF.md — replaced
   // phone/email + OTP; see PLAN.md "Password-based auth"). Both phone and
   // email stay nullable at the DB level for the same reason as before
   // (avoids another destructive NOT NULL migration on rows created under
   // the old OTP flow) but both are required at signup — enforced in
   // IdentityService/SignupDto, not the schema.
-  phone               String?   @unique
-  email               String?   @unique
-  name                String?
+  phone                  String?   @unique
+  email                  String?   @unique
+  name                   String?
   // PLAN.md "Professional directory" — a professional's public-facing
   // name in the directory (e.g. "Sammy's Dry Cleaners" vs. their personal
   // `name`, "Samuel Bello"). Optional, any role, falls back to `name` when
   // unset wherever it's displayed — never enforced/required, since not
   // every professional runs a named business.
-  displayName         String?
-  passwordHash        String?
-  state               String? // Nigerian state — see common/nigerian-states.ts
-  avatarBase64        String? // data URI (e.g. "data:image/jpeg;base64,...") — profile photo, all roles. See PLAN.md "Profile photo + KYC apply flow".
-  roleFlags           String[] // e.g. ["client","professional"] — flags, not a fixed enum, so new actor types (§3.1 seam) are additive
+  displayName            String?
+  passwordHash           String?
+  state                  String? // Nigerian state — see common/nigerian-states.ts
+  avatarBase64           String? // data URI (e.g. "data:image/jpeg;base64,...") — profile photo, all roles. See PLAN.md "Profile photo + KYC apply flow".
+  roleFlags              String[] // e.g. ["client","professional"] — flags, not a fixed enum, so new actor types (§3.1 seam) are additive
   // PLAN.md "Product analytics dashboard" — stamped on login (and at
   // signup, which counts as the first one). Deliberately login-only, not
   // touched on every authenticated request — "active" for the dashboard
   // means "logged in recently," a coarser but much cheaper signal than a
   // per-request heartbeat.
-  lastLoginAt         DateTime?
-  kycStatus           KycStatus @default(unverified)
-  identityRef         String? // SEAM (§3.1): opaque ref into whichever IdentityVerifier produced kycStatus
-  monnifyCustomerRef  String?
-  payoutBankCode      String?
-  payoutAccountNumber String?
-  payoutAccountName   String?
+  lastLoginAt            DateTime?
+  kycStatus              KycStatus @default(unverified)
+  identityRef            String? // SEAM (§3.1): opaque ref into whichever IdentityVerifier produced kycStatus
+  monnifyCustomerRef     String?
+  payoutBankCode         String?
+  payoutAccountNumber    String?
+  payoutAccountName      String?
   // PLAN.md "Split payment pivot" — a provider-side subaccount/connected-
   // account wrapping the payout details above, created lazily the first
   // time a gig actually reaches release (see EscrowService.
@@ -89,16 +89,16 @@ model User {
   // migration since only one provider is ever active at a time
   // (PAYMENTS_PROVIDER_KEY).
   paystackSubaccountCode String?
-  createdAt           DateTime  @default(now())
+  createdAt              DateTime  @default(now())
 
   // PLAN.md "KWIK delivery integration" — a physical pickup/drop-off point
   // for professionals whose work needs a courier leg (e.g. a dry cleaner's
   // shop), distinct from Gig.locationText (the CLIENT's location). Nullable:
   // only professionals in a delivery-eligible trade need to set this, and
   // dispatch is skipped (not forced) until they do — see DeliveryService.
-  professionalAddressText String?
-  professionalAddressLat  Float?
-  professionalAddressLng  Float?
+  professionalAddressText     String?
+  professionalAddressLat      Float?
+  professionalAddressLng      Float?
   // NIPOST National Digital Postcode (11-char, e.g. LA-11-W06-TC-10),
   // launched Oct 2026 — see PostcodeService. Optional: resolving one
   // populates professionalAddressLat/Lng automatically, same purpose as
@@ -419,7 +419,7 @@ model Gig {
   // nothing in the app ever set those two columns, so dispatch has been
   // silently skipping every delivery-eligible gig (see DeliveryService's
   // own "client location has no geocoded coordinates" branch).
-  postcode String?
+  postcode       String?
 
   materialsMode MaterialsMode
   bountyKobo    BigInt // ★ money — integer kobo, never float
@@ -511,10 +511,10 @@ model DeliveryTask {
   // + expiry + attempt cap, checked in RiderService.confirmPickup.
   pickupCodeHash      String?
   pickupCodeExpiresAt DateTime?
-  pickupCodeAttempts  Int        @default(0)
+  pickupCodeAttempts  Int       @default(0)
   // Piece count taken at the origin (client for a pickup leg, professional's
   // shop for a return leg) — RiderService.confirmPickup sets this.
-  pieceCount Int?
+  pieceCount          Int?
 
   @@index([gigId])
   @@index([riderId])
@@ -881,6 +881,20 @@ enum EnoughAccountStatus {
   unsupported
 }
 
+// "Financial discipline plans" — governs pocket-to-pocket transfers
+// (EnoughPurposesService.transferBetweenPurposes): beginner moves are
+// instant and free, intermediate/hardcore attract a fee and a delay
+// before the receiving pocket's money is available (see the rules table
+// in that method). Picking intermediate or hardcore locks the level for
+// 30 days (EnoughAccount.strictnessLockedUntil) — beginner is never
+// locked, so switching UP always works; switching at all while locked
+// into intermediate/hardcore does not, even between those two.
+enum EnoughStrictnessLevel {
+  beginner
+  intermediate
+  hardcore
+}
+
 model EnoughAccount {
   id     String @id @default(cuid())
   userId String @unique
@@ -903,7 +917,7 @@ model EnoughAccount {
   // of which provider a given account was created under — a "bachs"
   // account's money has to be physically swept to Nomba first (see
   // SettlementSweepService) before a payout for it can actually succeed.
-  provider String @default("bachs")
+  provider    String @default("bachs")
   // Shown to senders as the bank-transfer recipient name — set at account
   // creation, e.g. "Michael Adeyemi — Enough".
   displayName String
@@ -914,7 +928,13 @@ model EnoughAccount {
   // have no value to backfill.
   dateOfBirth DateTime?
 
-  capabilityStatus EnoughAccountStatus @default(unrequested)
+  // See EnoughStrictnessLevel's doc comment. Null strictnessLockedUntil
+  // means unlocked (always true for beginner); otherwise the level can't
+  // change again until that date.
+  strictnessLevel       EnoughStrictnessLevel @default(beginner)
+  strictnessLockedUntil DateTime?
+
+  capabilityStatus       EnoughAccountStatus @default(unrequested)
   // Human-readable reason when not active (Bachs' status_details[].message)
   // — shown on the "Finish verifying to continue" screen, null once active.
   capabilityStatusDetail String?
@@ -962,8 +982,9 @@ model EnoughAccount {
   purposes         EnoughPurpose[]
   allocationEvents EnoughAllocationEvent[]
   payments         EnoughPaymentEvent[]
-  createdAt        DateTime                @default(now())
-  updatedAt        DateTime                @updatedAt
+  pocketTransfers  EnoughPocketTransferEvent[]
+  createdAt        DateTime                    @default(now())
+  updatedAt        DateTime                    @updatedAt
 }
 
 // One row per Bachs collection.succeeded deposit event — id is Bachs' own
@@ -984,22 +1005,24 @@ model EnoughDepositEvent {
 // separate Bachs account and never money actually moving anywhere (see
 // EnoughPurposesService.allocate). e.g. "Rent", "Food", "Savings".
 model EnoughPurpose {
-  id              String        @id @default(cuid())
+  id              String                      @id @default(cuid())
   enoughAccountId String
-  enoughAccount   EnoughAccount @relation(fields: [enoughAccountId], references: [id])
+  enoughAccount   EnoughAccount               @relation(fields: [enoughAccountId], references: [id])
   name            String
-  balanceKobo     BigInt        @default(0)
+  balanceKobo     BigInt                      @default(0)
   // Suggested share of income, 1-100 — set when this purpose comes from
   // an applied AI plan (EnoughPlanService.applyPlan); null for a purpose
   // created by hand. A target, never enforced automatically — pushing
   // money in from the landing spot stays a deliberate, manual action.
   targetPercent   Int?
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  createdAt       DateTime                    @default(now())
+  updatedAt       DateTime                    @updatedAt
+  allocations     EnoughAllocationEvent[]
+  tranches        EnoughPurposeTranche[]
+  transfersOut    EnoughPocketTransferEvent[] @relation("PocketTransferFrom")
+  transfersIn     EnoughPocketTransferEvent[] @relation("PocketTransferTo")
 
   @@unique([enoughAccountId, name])
-  allocations EnoughAllocationEvent[]
-  tranches    EnoughPurposeTranche[]
 }
 
 // A time-scheduled slice of one push into a purpose — see
@@ -1037,6 +1060,27 @@ model EnoughAllocationEvent {
   createdAt       DateTime      @default(now())
 }
 
+// Moving money between two of the user's own purposes mid-month — see
+// EnoughPurposesService.transferBetweenPurposes. amountKobo is the full
+// requested amount (debited in full from fromPurpose); feeKobo is kept by
+// Enough; netKobo (= amountKobo - feeKobo) is what actually lands in
+// toPurpose, which is also stamped as a locked EnoughPurposeTranche when
+// the account's strictness level has a delay, so it's not spendable until
+// that tranche's own releaseAt.
+model EnoughPocketTransferEvent {
+  id              String        @id @default(cuid())
+  enoughAccountId String
+  enoughAccount   EnoughAccount @relation(fields: [enoughAccountId], references: [id])
+  fromPurposeId   String
+  fromPurpose     EnoughPurpose @relation("PocketTransferFrom", fields: [fromPurposeId], references: [id])
+  toPurposeId     String
+  toPurpose       EnoughPurpose @relation("PocketTransferTo", fields: [toPurposeId], references: [id])
+  amountKobo      BigInt
+  feeKobo         BigInt
+  netKobo         BigInt
+  createdAt       DateTime      @default(now())
+}
+
 // PLAN.md "Enough: Make Payment" — real money leaving the account, via
 // Bachs' payouts API: EnoughPaymentsService.initiatePayment debits the
 // source (landing spot or a purpose's UNLOCKED balance) in the same
@@ -1052,18 +1096,18 @@ model EnoughAllocationEvent {
 model EnoughPaymentEvent {
   id              String        @id @default(cuid())
   enoughAccountId String
-  enoughAccount   EnoughAccount  @relation(fields: [enoughAccountId], references: [id])
+  enoughAccount   EnoughAccount @relation(fields: [enoughAccountId], references: [id])
 
   // Where the money was debited from — null purposeId means the landing spot.
   sourcePurposeId String?
 
-  amountKobo            BigInt
-  recipientBankCode     String
-  recipientBankName     String?
+  amountKobo             BigInt
+  recipientBankCode      String
+  recipientBankName      String?
   recipientAccountNumber String
   // Resolved server-side via Bachs' account-resolve call, never trusted
   // from the client — shown back to the user for confirmation before send.
-  recipientAccountName String
+  recipientAccountName   String
 
   status        String  @default("processing") // 'processing' | 'completed' | 'failed'
   failureReason String?

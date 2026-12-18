@@ -8,6 +8,7 @@ import {
   BACHS_CONNECT_ACCOUNT_PORT,
   BachsConnectAccountPort,
   EnoughAccountView,
+  EnoughStrictnessLevel,
   HistoryEntry,
   ProviderAuditResult,
   ProviderAuditRow,
@@ -181,6 +182,8 @@ export class EnoughAccountsService {
         availableBalanceKobo: '0',
         hasTransactionPin: false,
         description: null,
+        strictnessLevel: 'beginner',
+        strictnessLockedUntil: null,
       };
     }
 
@@ -205,6 +208,8 @@ export class EnoughAccountsService {
       availableBalanceKobo: account!.availableBalanceKobo.toString(),
       hasTransactionPin: !!account!.transactionPinHash,
       description: account!.description,
+      strictnessLevel: account!.strictnessLevel,
+      strictnessLockedUntil: account!.strictnessLockedUntil?.toISOString() ?? null,
     };
   }
 
@@ -235,20 +240,55 @@ export class EnoughAccountsService {
     await this.prisma.enoughAccount.update({ where: { id: account.id }, data: { transactionPinHash } });
   }
 
+  private static readonly STRICTNESS_LOCK_DAYS = 30;
+
   /**
-   * PLAN.md "Enough: History tab" — the only two ways money moves in this
-   * module so far: a deposit lands in the landing spot, or it gets pushed
-   * from there into a purpose. Merged and sorted newest-first; a third
-   * event kind (real money-movement-out) joins this feed once built.
+   * "Financial discipline plans" — see EnoughStrictnessLevel's Prisma doc
+   * comment for the lock rule this enforces. Re-selecting the level
+   * already active is a no-op (never resets or extends the lock), so a
+   * client doesn't need to special-case "already on this level" itself.
+   */
+  async setStrictnessLevel(userId: string, level: EnoughStrictnessLevel): Promise<EnoughAccountView> {
+    const account = await this.prisma.enoughAccount.findUnique({ where: { userId } });
+    if (!account) throw new NotFoundException('Open your Enough account first.');
+
+    if (level === account.strictnessLevel) {
+      return this.getAccountView(userId);
+    }
+
+    const locked = account.strictnessLockedUntil !== null && account.strictnessLockedUntil > new Date();
+    if (locked) {
+      throw new ConflictException(
+        `You're on ${account.strictnessLevel} until ${account.strictnessLockedUntil!.toISOString()} — you can switch plans again after that.`,
+      );
+    }
+
+    await this.prisma.enoughAccount.update({
+      where: { id: account.id },
+      data: {
+        strictnessLevel: level,
+        strictnessLockedUntil: level === 'beginner' ? null : new Date(Date.now() + EnoughAccountsService.STRICTNESS_LOCK_DAYS * 24 * 60 * 60 * 1000),
+      },
+    });
+
+    return this.getAccountView(userId);
+  }
+
+  /**
+   * PLAN.md "Enough: History tab" — four ways money moves in this module:
+   * a deposit lands in the landing spot, gets pushed from there into a
+   * purpose, moves between two purposes (a pocket transfer), or actually
+   * leaves as a payment. Merged and sorted newest-first.
    */
   async getHistory(userId: string, page = 1, limit = 20): Promise<Paginated<HistoryEntry>> {
     const account = await this.prisma.enoughAccount.findUnique({ where: { userId } });
     if (!account) return paginate([], page, limit);
 
-    const [deposits, allocations, payments] = await Promise.all([
+    const [deposits, allocations, payments, pocketTransfers] = await Promise.all([
       this.prisma.enoughDepositEvent.findMany({ where: { enoughAccountId: account.id } }),
       this.prisma.enoughAllocationEvent.findMany({ where: { enoughAccountId: account.id }, include: { purpose: true } }),
       this.prisma.enoughPaymentEvent.findMany({ where: { enoughAccountId: account.id } }),
+      this.prisma.enoughPocketTransferEvent.findMany({ where: { enoughAccountId: account.id }, include: { fromPurpose: true, toPurpose: true } }),
     ]);
 
     const entries: HistoryEntry[] = [
@@ -264,6 +304,15 @@ export class EnoughAccountsService {
         amountKobo: a.amountKobo.toString(),
         occurredAt: a.createdAt.toISOString(),
         purposeName: a.purpose.name,
+      })),
+      ...pocketTransfers.map((t): HistoryEntry => ({
+        id: t.id,
+        type: 'pocket_transfer',
+        amountKobo: t.amountKobo.toString(),
+        occurredAt: t.createdAt.toISOString(),
+        fromPurposeName: t.fromPurpose.name,
+        toPurposeName: t.toPurpose.name,
+        feeKobo: t.feeKobo.toString(),
       })),
       ...payments.map((p): HistoryEntry => ({
         id: p.id,

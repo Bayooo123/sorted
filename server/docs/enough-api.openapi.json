@@ -330,6 +330,37 @@
         ]
       }
     },
+    "/enough/account/strictness": {
+      "patch": {
+        "operationId": "EnoughController_setStrictness",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetStrictnessLevelDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnoughAccountViewResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Enough - Account"
+        ]
+      }
+    },
     "/enough/account/history": {
       "get": {
         "operationId": "EnoughController_getHistory",
@@ -487,6 +518,37 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AllocateResultResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Enough - Purposes"
+        ]
+      }
+    },
+    "/enough/purposes/transfer": {
+      "post": {
+        "operationId": "EnoughPurposesController_transfer",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferBetweenPurposesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PocketTransferResultResponseDto"
                 }
               }
             }
@@ -1251,6 +1313,19 @@
             "type": "string",
             "nullable": true,
             "description": "Free-text \"describe yourself\" — null until saved."
+          },
+          "strictnessLevel": {
+            "type": "string",
+            "enum": [
+              "beginner",
+              "intermediate",
+              "hardcore"
+            ]
+          },
+          "strictnessLockedUntil": {
+            "type": "string",
+            "nullable": true,
+            "description": "Null when not locked (always true for beginner) — otherwise the level can't change again until this date."
           }
         },
         "required": [
@@ -1262,7 +1337,9 @@
           "bankCode",
           "availableBalanceKobo",
           "hasTransactionPin",
-          "description"
+          "description",
+          "strictnessLevel",
+          "strictnessLockedUntil"
         ]
       },
       "AddIdentityDocumentDto": {
@@ -1327,6 +1404,22 @@
           "pin"
         ]
       },
+      "SetStrictnessLevelDto": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "string",
+            "enum": [
+              "beginner",
+              "intermediate",
+              "hardcore"
+            ]
+          }
+        },
+        "required": [
+          "level"
+        ]
+      },
       "HistoryEntryResponseDto": {
         "type": "object",
         "properties": {
@@ -1338,7 +1431,8 @@
             "enum": [
               "deposit",
               "allocation",
-              "payment"
+              "payment",
+              "pocket_transfer"
             ]
           },
           "amountKobo": {
@@ -1363,6 +1457,18 @@
           "recipientAccountName": {
             "type": "string",
             "description": "Only set for type 'payment'."
+          },
+          "fromPurposeName": {
+            "type": "string",
+            "description": "Only set for type 'pocket_transfer'."
+          },
+          "toPurposeName": {
+            "type": "string",
+            "description": "Only set for type 'pocket_transfer'."
+          },
+          "feeKobo": {
+            "type": "string",
+            "description": "Only set for type 'pocket_transfer' — kept by Enough."
           }
         },
         "required": [
@@ -1511,6 +1617,60 @@
         "required": [
           "purpose",
           "availableBalanceKobo"
+        ]
+      },
+      "TransferBetweenPurposesDto": {
+        "type": "object",
+        "properties": {
+          "fromPurposeId": {
+            "type": "string"
+          },
+          "toPurposeId": {
+            "type": "string"
+          },
+          "amountKobo": {
+            "type": "number",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "fromPurposeId",
+          "toPurposeId",
+          "amountKobo"
+        ]
+      },
+      "PocketTransferResultResponseDto": {
+        "type": "object",
+        "properties": {
+          "fromPurpose": {
+            "$ref": "#/components/schemas/PurposeViewResponseDto"
+          },
+          "toPurpose": {
+            "$ref": "#/components/schemas/PurposeViewResponseDto"
+          },
+          "amountKobo": {
+            "type": "string"
+          },
+          "feeKobo": {
+            "type": "string",
+            "description": "Kept by Enough."
+          },
+          "netKobo": {
+            "type": "string",
+            "description": "amountKobo minus feeKobo — what actually landed in toPurpose."
+          },
+          "availableAt": {
+            "type": "string",
+            "description": "ISO timestamp — now for beginner; otherwise when the delay lifts."
+          }
+        },
+        "required": [
+          "fromPurpose",
+          "toPurpose",
+          "amountKobo",
+          "feeKobo",
+          "netKobo",
+          "availableAt"
         ]
       },
       "TrancheViewResponseDto": {

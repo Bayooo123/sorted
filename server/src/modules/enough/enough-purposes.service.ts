@@ -2,7 +2,21 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException, 
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../../prisma/prisma.service';
 import { Paginated, paginate } from '../../common/pagination';
-import { PurposeSchedule, PurposeView, TrancheView } from './enough.interface';
+import { EnoughStrictnessLevel, PocketTransferResult, PurposeSchedule, PurposeView, TrancheView } from './enough.interface';
+
+/**
+ * "Financial discipline plans" — the fee and release delay a pocket
+ * transfer gets, by the account's current EnoughStrictnessLevel. Beginner
+ * moves instantly and free; intermediate/hardcore cost more and delay
+ * when the receiving pocket's money is actually spendable, enforced via
+ * the same EnoughPurposeTranche lock mechanism allocate()'s own schedule
+ * uses — not a separate hold mechanism.
+ */
+const STRICTNESS_RULES: Record<EnoughStrictnessLevel, { feePercent: number; delayDays: number }> = {
+  beginner: { feePercent: 0, delayDays: 0 },
+  intermediate: { feePercent: 2, delayDays: 3 },
+  hardcore: { feePercent: 3, delayDays: 5 },
+};
 
 /**
  * PLAN.md "Enough: landing spot + purposes" — not every deposit is salary
@@ -149,6 +163,80 @@ export class EnoughPurposesService {
     return {
       purpose: this.toView(updatedPurpose, locked[purposeId] ?? BigInt(0)),
       availableBalanceKobo: refreshedAccount.availableBalanceKobo.toString(),
+    };
+  }
+
+  /**
+   * Moves money from one of the user's own purposes into another — see
+   * design/enough-mobile-screens.html Screens 47-49 (the flow) and 36
+   * (this failing). Unlike allocate() (landing spot -> purpose), this
+   * debits a purpose's own UNLOCKED balance, same check
+   * EnoughPaymentsService.initiatePayment already uses for
+   * purpose-sourced payments. The fee is kept by Enough; the net amount
+   * lands in toPurpose immediately but, for intermediate/hardcore, as a
+   * locked EnoughPurposeTranche until the delay lifts — not available to
+   * spend or transfer out again until then.
+   */
+  async transferBetweenPurposes(userId: string, fromPurposeId: string, toPurposeId: string, amountKobo: bigint): Promise<PocketTransferResult> {
+    if (fromPurposeId === toPurposeId) {
+      throw new BadRequestException('Pick two different pockets.');
+    }
+
+    const account = await this.requireAccount(userId);
+    const fromPurpose = await this.requirePurpose(account.id, fromPurposeId);
+    await this.requirePurpose(account.id, toPurposeId);
+
+    const lockedFrom = (await this.lockedKoboByPurpose([fromPurposeId]))[fromPurposeId] ?? BigInt(0);
+    const available = fromPurpose.balanceKobo - lockedFrom;
+    if (available < amountKobo) {
+      throw new BadRequestException(`Not enough unlocked money in ${fromPurpose.name} to move that much.`);
+    }
+
+    const rules = STRICTNESS_RULES[account.strictnessLevel];
+    const feeKobo = (amountKobo * BigInt(rules.feePercent)) / BigInt(100);
+    const netKobo = amountKobo - feeKobo;
+    const availableAt = rules.delayDays > 0 ? new Date(Date.now() + rules.delayDays * 24 * 60 * 60 * 1000) : new Date();
+
+    await this.prisma.$transaction(async (tx) => {
+      // Belt-and-suspenders against a race between the lock check above and
+      // this update — same pattern as allocate()'s own comment.
+      const debited = await tx.enoughPurpose.updateMany({
+        where: { id: fromPurposeId, balanceKobo: { gte: amountKobo } },
+        data: { balanceKobo: { decrement: amountKobo } },
+      });
+      if (debited.count === 0) {
+        throw new BadRequestException(`Not enough in ${fromPurpose.name} to move that much.`);
+      }
+
+      await tx.enoughPurpose.update({
+        where: { id: toPurposeId },
+        data: { balanceKobo: { increment: netKobo } },
+      });
+
+      if (rules.delayDays > 0) {
+        await tx.enoughPurposeTranche.create({
+          data: { purposeId: toPurposeId, amountKobo: netKobo, releaseAt: availableAt },
+        });
+      }
+
+      await tx.enoughPocketTransferEvent.create({
+        data: { enoughAccountId: account.id, fromPurposeId, toPurposeId, amountKobo, feeKobo, netKobo },
+      });
+    });
+
+    const [refreshedFrom, refreshedTo] = await Promise.all([
+      this.prisma.enoughPurpose.findUniqueOrThrow({ where: { id: fromPurposeId } }),
+      this.prisma.enoughPurpose.findUniqueOrThrow({ where: { id: toPurposeId } }),
+    ]);
+    const locked = await this.lockedKoboByPurpose([fromPurposeId, toPurposeId]);
+
+    return {
+      fromPurpose: this.toView(refreshedFrom, locked[fromPurposeId] ?? BigInt(0)),
+      toPurpose: this.toView(refreshedTo, locked[toPurposeId] ?? BigInt(0)),
+      amountKobo: amountKobo.toString(),
+      feeKobo: feeKobo.toString(),
+      netKobo: netKobo.toString(),
+      availableAt: availableAt.toISOString(),
     };
   }
 

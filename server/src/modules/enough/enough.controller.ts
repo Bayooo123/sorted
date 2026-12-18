@@ -8,6 +8,7 @@ import { EnoughAccountsService } from './enough-accounts.service';
 import { SubmitIdentityDto } from './dto/submit-identity.dto';
 import { AddIdentityDocumentDto } from './dto/add-identity-document.dto';
 import { SetTransactionPinDto } from './dto/set-transaction-pin.dto';
+import { SetStrictnessLevelDto } from './dto/set-strictness-level.dto';
 import { UpdateDescriptionDto } from './dto/update-description.dto';
 import { MigrateToTransactPayByEmailDto } from './dto/migrate-to-transactpay-by-email.dto';
 import { ReconcileTransactPayDepositDto } from './dto/reconcile-transactpay-deposit.dto';
@@ -58,6 +59,19 @@ export class EnoughController {
   async setPin(@CurrentUser() user: AuthenticatedUser, @Body() dto: SetTransactionPinDto): Promise<OkResponseDto> {
     await this.accounts.setTransactionPin(user.userId, dto.pin, dto.currentPin);
     return { ok: true };
+  }
+
+  /**
+   * "Financial discipline plans" — governs pocket-transfer fees/delays
+   * (EnoughPurposesController.transfer). See
+   * EnoughAccountsService.setStrictnessLevel's doc comment for the lock
+   * rule a ConflictException here is reporting.
+   */
+  @ApiOkResponse({ type: EnoughAccountViewResponseDto })
+  @UseGuards(JwtAuthGuard)
+  @Patch('strictness')
+  setStrictness(@CurrentUser() user: AuthenticatedUser, @Body() dto: SetStrictnessLevelDto): Promise<EnoughAccountViewResponseDto> {
+    return this.accounts.setStrictnessLevel(user.userId, dto.level);
   }
 
   @ApiOkResponse({ type: HistoryPageResponseDto })

@@ -27,4 +27,10 @@ export class EnoughAccountViewResponseDto {
 
   @ApiProperty({ type: String, nullable: true, description: 'Free-text "describe yourself" — null until saved.' })
   description!: string | null;
+
+  @ApiProperty({ enum: ['beginner', 'intermediate', 'hardcore'] })
+  strictnessLevel!: 'beginner' | 'intermediate' | 'hardcore';
+
+  @ApiProperty({ type: String, nullable: true, description: "Null when not locked (always true for beginner) — otherwise the level can't change again until this date." })
+  strictnessLockedUntil!: string | null;
 }
