@@ -3,16 +3,17 @@ import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../../prisma/prisma.service';
 import { NOTIFICATIONS_PORT, NotificationsPort } from '../reputation-notifications/notifications.interface';
-import { isValidImageDataUri } from '../../common/image-data-uri';
 import { Paginated, paginate } from '../../common/pagination';
 import {
   BACHS_CONNECT_ACCOUNT_PORT,
   BachsConnectAccountPort,
   EnoughAccountView,
+  EnoughStrictnessLevel,
   HistoryEntry,
   ProviderAuditResult,
   ProviderAuditRow,
   SubmitIdentityInput,
+  AddIdentityDocumentInput,
 } from './enough.interface';
 import { PagaConnectAccountProvider } from './providers/paga-connect-account.provider';
 import { TransactPayConnectAccountProvider } from './providers/transactpay-connect-account.provider';
@@ -70,16 +71,16 @@ export class EnoughAccountsService {
       throw new BadRequestException('BVN must be exactly 11 digits.');
     }
 
-    // Both optional, but one without the other can't be filed — see
-    // SubmitIdentityDto's own ValidateIf for why they travel together.
-    if (input.documentBase64 && !input.documentType) {
-      throw new BadRequestException('documentType is required when documentBase64 is sent.');
+    const dateOfBirth = new Date(input.dateOfBirth);
+    if (Number.isNaN(dateOfBirth.getTime())) {
+      throw new BadRequestException('dateOfBirth must be a valid date.');
     }
-    if (input.documentType && !input.documentBase64) {
-      throw new BadRequestException('documentBase64 is required when documentType is sent.');
+    const ageYears = (Date.now() - dateOfBirth.getTime()) / (365.25 * 24 * 60 * 60 * 1000);
+    if (ageYears < 18) {
+      throw new BadRequestException('You must be at least 18 years old to open an Enough account.');
     }
-    if (input.documentBase64 && !isValidImageDataUri(input.documentBase64)) {
-      throw new BadRequestException('documentBase64 must be a png/jpeg/webp data URI under the size limit.');
+    if (ageYears > 120) {
+      throw new BadRequestException('dateOfBirth is not a plausible date of birth.');
     }
 
     const displayName = `${input.firstName} ${input.lastName} — Enough`;
@@ -122,26 +123,11 @@ export class EnoughAccountsService {
         bachsAccountId,
         provider,
         displayName,
+        dateOfBirth,
         capabilityStatus: capability.status,
         capabilityStatusDetail: capability.detail,
       },
     });
-
-    // Filed into the same KycRequest table/admin queue professionals'
-    // verification uses (purpose distinguishes the two) — never blocks
-    // account creation above, since TransactPay never needed it to open
-    // the account in the first place.
-    if (input.documentBase64 && input.documentType) {
-      await this.prisma.kycRequest.create({
-        data: {
-          userId,
-          documentBase64: input.documentBase64,
-          documentType: input.documentType,
-          purpose: 'enough_identity',
-          note: input.documentNote?.trim() || null,
-        },
-      });
-    }
 
     // Fire-and-log, not fire-and-fail — same discipline as
     // IdentityService.signup's own welcome email: a Resend outage shouldn't
@@ -159,6 +145,30 @@ export class EnoughAccountsService {
     return this.getAccountView(userId);
   }
 
+  /**
+   * The deferred Tier-2 path — see AddIdentityDocumentDto's doc comment.
+   * Callable any time after submitIdentity's account already exists;
+   * never blocks or re-touches account activation, same as the old
+   * optional document upload it replaces (just filed for admin review as
+   * a typed number instead of a photo).
+   */
+  async addIdentityDocument(userId: string, input: AddIdentityDocumentInput): Promise<void> {
+    const account = await this.prisma.enoughAccount.findUnique({ where: { userId } });
+    if (!account) {
+      throw new BadRequestException('Open your Enough account first.');
+    }
+
+    await this.prisma.kycRequest.create({
+      data: {
+        userId,
+        documentType: input.documentType,
+        documentNumber: input.documentNumber.trim(),
+        purpose: 'enough_identity',
+        note: input.note?.trim() || null,
+      },
+    });
+  }
+
   async getAccountView(userId: string): Promise<EnoughAccountView> {
     let account = await this.prisma.enoughAccount.findUnique({ where: { userId } });
     if (!account) {
@@ -172,6 +182,11 @@ export class EnoughAccountsService {
         availableBalanceKobo: '0',
         hasTransactionPin: false,
         description: null,
+        strictnessLevel: 'beginner',
+        strictnessLockedUntil: null,
+        paydayDayOfMonth: null,
+        incomeKobo: null,
+        nextPaydayAt: null,
       };
     }
 
@@ -196,6 +211,11 @@ export class EnoughAccountsService {
       availableBalanceKobo: account!.availableBalanceKobo.toString(),
       hasTransactionPin: !!account!.transactionPinHash,
       description: account!.description,
+      strictnessLevel: account!.strictnessLevel,
+      strictnessLockedUntil: account!.strictnessLockedUntil?.toISOString() ?? null,
+      paydayDayOfMonth: account!.paydayDayOfMonth,
+      incomeKobo: account!.incomeKobo?.toString() ?? null,
+      nextPaydayAt: account!.paydayDayOfMonth ? EnoughAccountsService.nextPaydayFrom(account!.paydayDayOfMonth, new Date()).toISOString() : null,
     };
   }
 
@@ -204,6 +224,46 @@ export class EnoughAccountsService {
     const account = await this.prisma.enoughAccount.findUnique({ where: { userId } });
     if (!account) throw new NotFoundException('Open your Enough account first.');
     await this.prisma.enoughAccount.update({ where: { id: account.id }, data: { description } });
+  }
+
+  /**
+   * Structured payday + income (Screen 8's "Free to spend" / "X days of
+   * sun left" countdown needs a real date and amount, not prose a plan
+   * generator has to guess at — see EnoughAccount.paydayDayOfMonth's doc
+   * comment). Both set together since the design always collects them as
+   * one step; nothing stops a later call from changing either on its own.
+   */
+  async setIncome(userId: string, paydayDayOfMonth: number, incomeKobo: bigint): Promise<EnoughAccountView> {
+    const account = await this.prisma.enoughAccount.findUnique({ where: { userId } });
+    if (!account) throw new NotFoundException('Open your Enough account first.');
+    await this.prisma.enoughAccount.update({ where: { id: account.id }, data: { paydayDayOfMonth, incomeKobo } });
+    return this.getAccountView(userId);
+  }
+
+  private static daysInMonth(year: number, monthIndex: number): number {
+    return new Date(year, monthIndex + 1, 0).getDate();
+  }
+
+  /**
+   * The next occurrence of dayOfMonth strictly after `from` — clamped to
+   * the last day of a month too short to have that day (e.g. 31 in
+   * February becomes the 28th/29th). Exported as a static for
+   * EnoughAccountsService.spec to exercise directly without a live account.
+   */
+  static nextPaydayFrom(dayOfMonth: number, from: Date): Date {
+    const clampedDay = (year: number, monthIndex: number) => Math.min(dayOfMonth, EnoughAccountsService.daysInMonth(year, monthIndex));
+    let year = from.getFullYear();
+    let monthIndex = from.getMonth();
+    let candidate = new Date(year, monthIndex, clampedDay(year, monthIndex));
+    if (candidate <= from) {
+      monthIndex += 1;
+      if (monthIndex > 11) {
+        monthIndex = 0;
+        year += 1;
+      }
+      candidate = new Date(year, monthIndex, clampedDay(year, monthIndex));
+    }
+    return candidate;
   }
 
   /**
@@ -226,20 +286,56 @@ export class EnoughAccountsService {
     await this.prisma.enoughAccount.update({ where: { id: account.id }, data: { transactionPinHash } });
   }
 
+  private static readonly STRICTNESS_LOCK_DAYS = 30;
+
   /**
-   * PLAN.md "Enough: History tab" — the only two ways money moves in this
-   * module so far: a deposit lands in the landing spot, or it gets pushed
-   * from there into a purpose. Merged and sorted newest-first; a third
-   * event kind (real money-movement-out) joins this feed once built.
+   * "Financial discipline plans" — see EnoughStrictnessLevel's Prisma doc
+   * comment for the lock rule this enforces. Re-selecting the level
+   * already active is a no-op (never resets or extends the lock), so a
+   * client doesn't need to special-case "already on this level" itself.
+   */
+  async setStrictnessLevel(userId: string, level: EnoughStrictnessLevel): Promise<EnoughAccountView> {
+    const account = await this.prisma.enoughAccount.findUnique({ where: { userId } });
+    if (!account) throw new NotFoundException('Open your Enough account first.');
+
+    if (level === account.strictnessLevel) {
+      return this.getAccountView(userId);
+    }
+
+    const locked = account.strictnessLockedUntil !== null && account.strictnessLockedUntil > new Date();
+    if (locked) {
+      // Date-only, not the full ISO timestamp — this message is shown
+      // to the user as-is by the clients, not reformatted client-side.
+      const until = account.strictnessLockedUntil!.toISOString().slice(0, 10);
+      throw new ConflictException(`You're on ${account.strictnessLevel} until ${until} — you can switch plans again after that.`);
+    }
+
+    await this.prisma.enoughAccount.update({
+      where: { id: account.id },
+      data: {
+        strictnessLevel: level,
+        strictnessLockedUntil: level === 'beginner' ? null : new Date(Date.now() + EnoughAccountsService.STRICTNESS_LOCK_DAYS * 24 * 60 * 60 * 1000),
+      },
+    });
+
+    return this.getAccountView(userId);
+  }
+
+  /**
+   * PLAN.md "Enough: History tab" — four ways money moves in this module:
+   * a deposit lands in the landing spot, gets pushed from there into a
+   * purpose, moves between two purposes (a pocket transfer), or actually
+   * leaves as a payment. Merged and sorted newest-first.
    */
   async getHistory(userId: string, page = 1, limit = 20): Promise<Paginated<HistoryEntry>> {
     const account = await this.prisma.enoughAccount.findUnique({ where: { userId } });
     if (!account) return paginate([], page, limit);
 
-    const [deposits, allocations, payments] = await Promise.all([
+    const [deposits, allocations, payments, pocketTransfers] = await Promise.all([
       this.prisma.enoughDepositEvent.findMany({ where: { enoughAccountId: account.id } }),
       this.prisma.enoughAllocationEvent.findMany({ where: { enoughAccountId: account.id }, include: { purpose: true } }),
       this.prisma.enoughPaymentEvent.findMany({ where: { enoughAccountId: account.id } }),
+      this.prisma.enoughPocketTransferEvent.findMany({ where: { enoughAccountId: account.id }, include: { fromPurpose: true, toPurpose: true } }),
     ]);
 
     const entries: HistoryEntry[] = [
@@ -255,6 +351,15 @@ export class EnoughAccountsService {
         amountKobo: a.amountKobo.toString(),
         occurredAt: a.createdAt.toISOString(),
         purposeName: a.purpose.name,
+      })),
+      ...pocketTransfers.map((t): HistoryEntry => ({
+        id: t.id,
+        type: 'pocket_transfer',
+        amountKobo: t.amountKobo.toString(),
+        occurredAt: t.createdAt.toISOString(),
+        fromPurposeName: t.fromPurpose.name,
+        toPurposeName: t.toPurpose.name,
+        feeKobo: t.feeKobo.toString(),
       })),
       ...payments.map((p): HistoryEntry => ({
         id: p.id,
@@ -402,6 +507,38 @@ export class EnoughAccountsService {
           this.logger.warn(`Enough deposit email failed for user ${account.userId}: ${err instanceof Error ? err.message : err}`);
         });
     }
+  }
+
+  /**
+   * TEST-ONLY. Directly credits the landing spot (or a named pocket,
+   * bypassing the landing-spot-then-allocate flow) with no real money
+   * moving through any payment rail — for exercising payment/funding
+   * flows against this deployment's real TransactPay-backed accounts
+   * without needing a sandbox. Gated on ENOUGH_TEST_CREDIT_ENABLED here,
+   * not only at the controller, so this can never fire just because a
+   * route happens to call it — the flag must be explicitly 'true' in
+   * this process's own config. NEVER set that flag where
+   * ENOUGH_PROVIDER_KEY/SETTLEMENT_PAYOUT_PROVIDER_KEY point at a live
+   * payout rail (which, as of this writing, is this deployment's only
+   * configured rail — see those variables' own comments in .env.example).
+   */
+  async testCredit(userId: string, amountKobo: bigint, purposeId?: string): Promise<EnoughAccountView> {
+    if (this.config.get<string>('ENOUGH_TEST_CREDIT_ENABLED') !== 'true') {
+      throw new NotFoundException();
+    }
+
+    const account = await this.prisma.enoughAccount.findUnique({ where: { userId } });
+    if (!account) throw new NotFoundException('Open your Enough account first.');
+
+    if (purposeId) {
+      const purpose = await this.prisma.enoughPurpose.findUnique({ where: { id: purposeId } });
+      if (!purpose || purpose.enoughAccountId !== account.id) throw new NotFoundException('Pocket not found.');
+      await this.prisma.enoughPurpose.update({ where: { id: purposeId }, data: { balanceKobo: { increment: amountKobo } } });
+    } else {
+      await this.prisma.enoughAccount.update({ where: { id: account.id }, data: { availableBalanceKobo: { increment: amountKobo } } });
+    }
+
+    return this.getAccountView(userId);
   }
 
   /**

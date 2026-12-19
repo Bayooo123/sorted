@@ -27,4 +27,19 @@ export class EnoughAccountViewResponseDto {
 
   @ApiProperty({ type: String, nullable: true, description: 'Free-text "describe yourself" — null until saved.' })
   description!: string | null;
+
+  @ApiProperty({ enum: ['beginner', 'intermediate', 'hardcore'] })
+  strictnessLevel!: 'beginner' | 'intermediate' | 'hardcore';
+
+  @ApiProperty({ type: String, nullable: true, description: "Null when not locked (always true for beginner) — otherwise the level can't change again until this date." })
+  strictnessLockedUntil!: string | null;
+
+  @ApiProperty({ type: Number, nullable: true, description: 'Day of the month the user gets paid — null until set.' })
+  paydayDayOfMonth!: number | null;
+
+  @ApiProperty({ type: String, nullable: true, description: 'Expected income per pay period, in kobo — null until set.' })
+  incomeKobo!: string | null;
+
+  @ApiProperty({ type: String, nullable: true, description: 'Derived from paydayDayOfMonth relative to now — null whenever that is.' })
+  nextPaydayAt!: string | null;
 }

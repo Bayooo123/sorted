@@ -316,6 +316,7 @@ textarea.input{height:auto;min-height:160px;padding:14px 16px;line-height:1.5;re
     var dp = opts && opts.exact ? 2 : (n % 1 ? 2 : 0);
     return '₦' + n.toLocaleString('en-NG', { minimumFractionDigits: dp, maximumFractionDigits: dp });
   }
+  function ordinal(n) { var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
   function first(name) { return String(name || '').trim().split(/\s+/)[0] || 'there'; }
   function initials(name) { var p = String(name || '').trim().split(/\s+/); return ((p[0] || '')[0] || '') + ((p[1] || '')[0] || ''); }
   function acctNum(n) { return String(n || '').replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3'); }
@@ -549,7 +550,7 @@ textarea.input{height:auto;min-height:160px;padding:14px 16px;line-height:1.5;re
   };
 
   routes.signup = function () {
-    screen(topbar('', 'welcome', steps(1, 5)) +
+    screen(topbar('', 'welcome', steps(1, 6)) +
       '<p class="eyebrow">Create your account</p><h1 class="title">Let’s get you set up</h1><p class="lede">Takes about two minutes. You’ll verify your identity next.</p>' +
       '<form id="f" novalidate>' +
         '<div class="field"><label for="name">Full name</label><input class="input" id="name" autocomplete="name" required placeholder="As it appears on your bank account"></div>' +
@@ -655,12 +656,13 @@ textarea.input{height:auto;min-height:160px;padding:14px 16px;line-height:1.5;re
   routes.verify = function () {
     if (S.account && S.account.status !== 'unrequested') return go('account', null, true);
     var parts = String((S.me && S.me.name) || '').trim().split(/\s+/);
-    screen(topbar('', false, steps(2, 5)) +
+    screen(topbar('', false, steps(2, 6)) +
       '<p class="eyebrow">Verify your identity</p><h1 class="title">Open your Enough account</h1>' +
       '<p class="lede">Your BVN confirms it’s really you and opens an account number in your name for your salary.</p>' +
       '<form id="f" novalidate>' +
         '<div class="field"><label for="fn">First name</label><input class="input" id="fn" autocomplete="given-name" value="' + esc(parts[0] || '') + '"></div>' +
         '<div class="field"><label for="ln">Last name</label><input class="input" id="ln" autocomplete="family-name" value="' + esc(parts.length > 1 ? parts[parts.length - 1] : '') + '"></div>' +
+        '<div class="field"><label for="dob">Date of birth</label><input class="input" id="dob" type="date" autocomplete="bday"></div>' +
         '<div class="field"><label for="bvn">BVN</label><input class="input" id="bvn" inputmode="numeric" maxlength="11" autocomplete="off" placeholder="11 digits"><span class="hint">Dial *565*0# on the line linked to your bank to get it.</span></div>' +
         '<div class="note" style="display:flex;gap:10px;align-items:flex-start">' + I.shield + '<span>Use your names exactly as they appear on your BVN. We only use it to confirm your identity with our partner bank.</span></div>' +
         '<p class="err" id="err" hidden></p>' +
@@ -670,8 +672,9 @@ textarea.input{height:auto;min-height:160px;padding:14px 16px;line-height:1.5;re
     $('#f').onsubmit = function (e) {
       e.preventDefault();
       var err = $('#err'), btn = $('button[type=submit]', this);
-      var body = { firstName: $('#fn').value.trim(), lastName: $('#ln').value.trim(), bvn: $('#bvn').value };
+      var body = { firstName: $('#fn').value.trim(), lastName: $('#ln').value.trim(), dateOfBirth: $('#dob').value, bvn: $('#bvn').value };
       if (!body.firstName || !body.lastName) return showErr(err, 'Enter your first and last name.');
+      if (!body.dateOfBirth) return showErr(err, 'Enter your date of birth.');
       if (!/^\d{11}$/.test(body.bvn)) return showErr(err, 'Your BVN is 11 digits.');
       showErr(err, ''); busy(btn, true, 'Verifying');
       api('/enough/account', { method: 'POST', body: body }).then(function (acct) { S.account = acct; go('account', null, true); })
@@ -705,7 +708,7 @@ textarea.input{height:auto;min-height:160px;padding:14px 16px;line-height:1.5;re
       $('#out').onclick = function () { signOut(); };
       return;
     }
-    screen(topbar('', false, steps(2, 5)) + statusPill() +
+    screen(topbar('', false, steps(2, 6)) + statusPill() +
       '<h1 class="title" style="margin-top:12px">Your Enough account</h1>' +
       '<p class="lede">' + (isActive() ? 'This is your number. Ask your employer to pay your salary here, or send money in from any bank.' : 'We’re confirming your identity with our partner bank. You can build your plan while that finishes; money can move once it’s done.') + '</p>' +
       '<div style="margin-top:20px">' + acctCard() + '</div>' +
@@ -721,7 +724,7 @@ textarea.input{height:auto;min-height:160px;padding:14px 16px;line-height:1.5;re
      ================================================================= */
   routes.describe = function () {
     var pre = (S.account && S.account.description) || '';
-    screen(topbar('', S.purposes && S.purposes.length ? 'plan' : false, steps(3, 5)) +
+    screen(topbar('', S.purposes && S.purposes.length ? 'plan' : false, steps(3, 6)) +
       '<p class="eyebrow">Your plan</p><h1 class="title">Tell Enough about your life</h1>' +
       '<p class="lede">In your own words: what you earn and when, rent, people you support, how you get around, what you’re saving for.</p>' +
       '<div class="field"><label for="d" class="sr">About your life</label><textarea class="input" id="d" maxlength="2000" placeholder="e.g. I’m a nurse in Yaba, paid ₦380,000 on the 25th. Rent is ₦1.2m a year. I send my mum ₦30k monthly, take BRT to work, eat out on Fridays and want to save for a laptop.">' + esc(pre) + '</textarea>' +
@@ -736,13 +739,40 @@ textarea.input{height:auto;min-height:160px;padding:14px 16px;line-height:1.5;re
       if (text.length < 20) return showErr(err, 'Tell us a little more: at least what you earn and your main costs.');
       busy(btn, true);
       api('/enough/account/description', { method: 'PATCH', body: { description: text } })
-        .then(function (a) { if (a) S.account = a; else S.account.description = text; go('level'); })
+        .then(function (a) { if (a) S.account = a; else S.account.description = text; go('income'); })
+        .catch(function (x) { busy(btn, false); showErr(err, x.message); });
+    };
+  };
+
+  routes.income = function () {
+    var a = S.account || {};
+    screen(topbar('', 'describe', steps(4, 6)) +
+      '<p class="eyebrow">Your plan</p><h1 class="title">When do you get paid?</h1>' +
+      '<p class="lede">This shows up as a countdown on your home screen — how much is safe to spend until your next payday.</p>' +
+      '<form id="f" novalidate>' +
+        '<div class="field"><label for="payday-day">Day of the month</label><input class="input" id="payday-day" inputmode="numeric" maxlength="2" placeholder="e.g. 25" value="' + (a.paydayDayOfMonth || '') + '"></div>' +
+        '<div class="field"><label for="income-amt">Expected income</label><div class="amount"><span>₦</span><input id="income-amt" inputmode="decimal" placeholder="0" aria-label="Expected income" value="' + (a.incomeKobo ? fmtTyping(String(kobo(a.incomeKobo) / 100)) : '') + '"></div></div>' +
+        '<p class="err" id="err" hidden></p>' +
+        '<div class="cta"><button class="btn btn-ink" type="submit">Continue</button></div>' +
+      '</form>');
+    var amt = $('#income-amt'); fitAmount(amt);
+    amt.oninput = function () { amt.value = fmtTyping(amt.value); fitAmount(amt); };
+    $('#f').onsubmit = function (e) {
+      e.preventDefault();
+      var err = $('#err'), btn = $('button[type=submit]', this);
+      var day = parseInt($('#payday-day').value, 10);
+      var incomeKobo = toKobo(amt.value);
+      if (!day || day < 1 || day > 31) return showErr(err, 'Enter a day between 1 and 31.');
+      if (!incomeKobo) return showErr(err, 'Enter your expected income.');
+      showErr(err, ''); busy(btn, true);
+      api('/enough/account/income', { method: 'PATCH', body: { paydayDayOfMonth: day, incomeKobo: incomeKobo } })
+        .then(function (acct) { S.account = acct; go('level'); })
         .catch(function (x) { busy(btn, false); showErr(err, x.message); });
     };
   };
 
   var LEVELS = [
-    ['flexible', 'Flexible', 'All the money in each purpose is yours to spend right away.'],
+    ['flexible', 'Flexible', 'All the money in each pocket is yours to spend right away.'],
     ['balanced', 'Balanced', 'Everyday spending like food and transport is released weekly, so it lasts the month.'],
     ['strict', 'Strict', 'Everything except bills and family is released weekly. Unlocking early needs your PIN.']
   ];
@@ -750,7 +780,7 @@ textarea.input{height:auto;min-height:160px;padding:14px 16px;line-height:1.5;re
   routes.level = function () {
     var sel = level();
     function draw() {
-      screen(topbar('', 'describe', steps(4, 5)) +
+      screen(topbar('', 'income', steps(5, 6)) +
         '<p class="eyebrow">Your plan</p><h1 class="title">How strict do you want to be?</h1><p class="lede">Set your limits now, while you’re calm. You can change this any time.</p>' +
         '<div class="levels" role="radiogroup">' + LEVELS.map(function (l) {
           return '<button type="button" class="level" role="radio" data-l="' + l[0] + '" aria-pressed="' + (sel === l[0]) + '" aria-checked="' + (sel === l[0]) + '"><span class="radio"></span><div><b>' + l[1] + (l[0] === 'balanced' ? '<span class="tag">Recommended</span>' : '') + '</b><span>' + l[2] + '</span></div></button>';
@@ -764,7 +794,7 @@ textarea.input{height:auto;min-height:160px;padding:14px 16px;line-height:1.5;re
 
   routes.building = function () {
     var lines = ['Reading what you told us', 'Finding your fixed costs', 'Pacing your everyday spending', 'Putting it all together'];
-    screen('<div class="orb" aria-hidden="true"></div><h1 class="title" style="text-align:center">Building your plan</h1><p class="lede" style="text-align:center">Turning your words into purposes for every naira.</p>' +
+    screen('<div class="orb" aria-hidden="true"></div><h1 class="title" style="text-align:center">Building your plan</h1><p class="lede" style="text-align:center">Turning your words into pockets for every naira.</p>' +
       '<ul class="ticks">' + lines.map(function (l) { return '<li><i>' + I.tick + '</i>' + l + '</li>'; }).join('') + '</ul><p class="err" id="err" hidden></p>' +
       '<div class="cta" id="retry-wrap" hidden><button class="btn btn-ink" id="retry">Try again</button><button class="btn btn-text" id="manual">Build it myself instead</button></div>');
     var lis = $$('.ticks li'), i = 0;
@@ -791,16 +821,16 @@ textarea.input{height:auto;min-height:160px;padding:14px 16px;line-height:1.5;re
       var total = sum();
       var body = editing
         ? '<div>' + rows.map(function (r, i) {
-            return '<div class="pe-row"><span class="dot" style="background:' + colorFor(i) + '"></span><input class="input name" data-i="' + i + '" value="' + esc(r.name) + '" maxlength="100" aria-label="Purpose name"><label class="pct"><input data-p="' + i + '" inputmode="numeric" value="' + (r.targetPercent || '') + '" aria-label="Percent for ' + esc(r.name) + '">%</label><button class="x" type="button" data-x="' + i + '" aria-label="Remove ' + esc(r.name) + '">×</button></div>';
+            return '<div class="pe-row"><span class="dot" style="background:' + colorFor(i) + '"></span><input class="input name" data-i="' + i + '" value="' + esc(r.name) + '" maxlength="100" aria-label="Pocket name"><label class="pct"><input data-p="' + i + '" inputmode="numeric" value="' + (r.targetPercent || '') + '" aria-label="Percent for ' + esc(r.name) + '">%</label><button class="x" type="button" data-x="' + i + '" aria-label="Remove ' + esc(r.name) + '">×</button></div>';
           }).join('') + '</div>' +
-          (rows.length < 8 ? '<button class="btn btn-text" id="add" style="justify-content:flex-start;padding:0">' + I.add + 'Add a purpose</button>' : '') +
+          (rows.length < 8 ? '<button class="btn btn-text" id="add" style="justify-content:flex-start;padding:0">' + I.add + 'Add a pocket</button>' : '') +
           '<div class="total' + (total !== 100 ? ' off' : '') + '"><span>Total</span><span>' + total + '%' + (total !== 100 ? ' — needs to be 100%' : '') + '</span></div>'
         : '<div class="planbar" aria-hidden="true">' + rows.map(function (r, i) { return '<i style="flex:' + r.targetPercent + ';background:' + colorFor(i) + '"></i>'; }).join('') + '</div>' +
           '<div class="list" style="margin-top:14px">' + rows.map(function (r, i) {
             return '<div class="row"><span class="dot" style="background:' + colorFor(i) + '"></span><div><p class="t">' + esc(r.name) + '</p><p class="s">' + paceLabel(r.name) + '</p></div><div class="r"><p class="money" style="font-size:18px">' + r.targetPercent + '%</p></div></div>';
           }).join('') + '</div>';
-      screen(topbar('', onboarding ? 'level' : 'plan', onboarding ? steps(4, 5) : '') +
-        '<p class="eyebrow">' + (onboarding ? 'Your plan' : 'Edit plan') + '</p><h1 class="title">' + (onboarding ? 'Your plan, ' + esc(first(S.me && S.me.name)) : 'Your purposes') + '</h1>' +
+      screen(topbar('', onboarding ? 'level' : 'plan', onboarding ? steps(5, 6) : '') +
+        '<p class="eyebrow">' + (onboarding ? 'Your plan' : 'Edit plan') + '</p><h1 class="title">' + (onboarding ? 'Your plan, ' + esc(first(S.me && S.me.name)) : 'Your pockets') + '</h1>' +
         '<p class="lede">Every naira that comes in is split by these shares. ' + LEVELS.filter(function (l) { return l[0] === level(); })[0][1] + ' pacing.</p>' +
         body + '<p class="err" id="err" hidden></p>' +
         '<div class="cta"><div class="btn-row"><button class="btn btn-line" id="edit">' + (editing ? 'Done editing' : 'Adjust') + '</button><button class="btn btn-sun" id="ok"' + (total !== 100 ? ' disabled' : '') + '>' + (onboarding ? 'Approve plan' : 'Save plan') + '</button></div>' +
@@ -814,9 +844,9 @@ textarea.input{height:auto;min-height:160px;padding:14px 16px;line-height:1.5;re
       $('#ok').onclick = function () {
         var err = $('#err'), btn = this;
         var clean = rows.map(function (r) { return { name: r.name.trim(), targetPercent: Number(r.targetPercent) || 0 }; }).filter(function (r) { return r.name; });
-        if (clean.some(function (r) { return r.targetPercent < 1; })) return showErr(err, 'Every purpose needs at least 1%. Remove the ones you don’t need.');
+        if (clean.some(function (r) { return r.targetPercent < 1; })) return showErr(err, 'Every pocket needs at least 1%. Remove the ones you don’t need.');
         var names = clean.map(function (r) { return r.name.toLowerCase(); });
-        if (names.some(function (n, i) { return names.indexOf(n) !== i; })) return showErr(err, 'Two purposes have the same name.');
+        if (names.some(function (n, i) { return names.indexOf(n) !== i; })) return showErr(err, 'Two pockets have the same name.');
         if (sum() !== 100) return showErr(err, 'Your shares need to add up to 100%.');
         busy(btn, true);
         api('/enough/plan/apply', { method: 'POST', body: { purposes: clean } }).then(loadPurposes).then(function () {
@@ -836,7 +866,7 @@ textarea.input{height:auto;min-height:160px;padding:14px 16px;line-height:1.5;re
   function paceLabel(name) { return paced(name) ? 'Released weekly' : 'Available right away'; }
 
   routes.pin = function () {
-    screen(topbar('', false, steps(5, 5)) +
+    screen(topbar('', false, steps(6, 6)) +
       '<p class="eyebrow">Last step</p><h1 class="title">Set your transaction PIN</h1>' +
       '<p class="lede">You’ll use these 4 digits to send money and to unlock money early. Don’t use your birthday or 1234.</p>' +
       '<div class="note" style="display:flex;gap:10px;align-items:flex-start;margin-top:20px">' + I.shield + '<span>Enough will never ask for your PIN by phone, WhatsApp or email.</span></div>' +
@@ -862,28 +892,69 @@ textarea.input{height:auto;min-height:160px;padding:14px 16px;line-height:1.5;re
     else chooseNew();
   }
 
+  /**
+   * The payday countdown ring (design's Screen 8) — purely a time display:
+   * how far through the current pay period "now" is, and the two dates
+   * either side. Deliberately doesn't touch the amount shown above it
+   * (still whatever routes.home's own hero logic already computes) —
+   * there's no backend concept yet of a "free to spend" figure distinct
+   * from the landing spot/plan totals already shown, and inventing one
+   * here would risk mislabeling real money. Renders nothing until the
+   * user has set a payday (EnoughAccountsService.setIncome).
+   */
+  function paydayRingHtml() {
+    var day = S.account && S.account.paydayDayOfMonth;
+    var nextIso = S.account && S.account.nextPaydayAt;
+    if (!day || !nextIso) return '';
+    var next = new Date(nextIso);
+    var prevMonthIndex = next.getMonth() - 1, prevYear = next.getFullYear();
+    if (prevMonthIndex < 0) { prevMonthIndex = 11; prevYear -= 1; }
+    var daysInPrevMonth = new Date(prevYear, prevMonthIndex + 1, 0).getDate();
+    var prev = new Date(prevYear, prevMonthIndex, Math.min(day, daysInPrevMonth));
+    var now = new Date();
+    var totalMs = next - prev;
+    var frac = totalMs > 0 ? Math.min(1, Math.max(0, (now - prev) / totalMs)) : 0;
+    var daysLeft = Math.max(0, Math.ceil((next - now) / 86400000));
+
+    var cx = 60, cy = 60, r = 48;
+    function pointOnArc(t) { var a = Math.PI * (1 - t); return { x: cx + r * Math.cos(a), y: cy - r * Math.sin(a) }; }
+    var sun = pointOnArc(frac);
+    var trackPath = 'M ' + (cx - r) + ' ' + cy + ' A ' + r + ' ' + r + ' 0 0 1 ' + (cx + r) + ' ' + cy;
+    var traveledPath = frac > 0 ? 'M ' + (cx - r) + ' ' + cy + ' A ' + r + ' ' + r + ' 0 0 1 ' + sun.x + ' ' + sun.y : '';
+
+    return '<div class="payday-ring">' +
+      '<svg viewBox="0 0 120 64" width="100%" height="64" aria-hidden="true">' +
+        '<path d="' + trackPath + '" fill="none" stroke="var(--sun-pale)" stroke-width="6" stroke-linecap="round"></path>' +
+        (traveledPath ? '<path d="' + traveledPath + '" fill="none" stroke="var(--orange)" stroke-width="6" stroke-linecap="round"></path>' : '') +
+        '<circle cx="' + sun.x + '" cy="' + sun.y + '" r="7" fill="var(--amber)"></circle>' +
+      '</svg>' +
+      '<p class="hint" style="text-align:center;margin-top:-4px">' + daysLeft + ' day' + (daysLeft === 1 ? '' : 's') + ' till payday</p>' +
+      '<div class="row" style="margin-top:2px"><span class="muted" style="font-size:12.5px">Payday · ' + dDate(prev.toISOString()) + '</span><span class="muted" style="font-size:12.5px">Next · ' + dDate(next.toISOString()) + '</span></div>' +
+    '</div>';
+  }
+
   /* =================================================================
      SCREENS: Home
      ================================================================= */
   routes.home = function () {
     var ps = ordered(), land = landing(), name = first(S.me && S.me.name);
     var hero = land > 0
-      ? '<div class="hero"><div class="sunrise"></div><p class="k">Ready to split</p><p class="money big">' + naira(land) + '</p><p class="sub">Arrived in your account. Split it across your plan so every naira has a job.</p><button class="btn btn-sun" id="split">' + I.split + 'Split now</button></div>'
-      : '<div class="hero"><div class="sunrise"></div><p class="k">Across your plan</p><p class="money big">' + naira(totalBalance()) + '</p><p class="sub">' + (totalBalance() ? 'Every naira has a job.' : (isActive() ? 'Send your salary to your Enough account to fill your plan.' : 'Your account is still being verified.')) + '</p>' + (totalBalance() ? '' : '<button class="btn btn-sun" id="fund2">' + I.add + 'Add money</button>') + '</div>';
+      ? '<div class="hero"><div class="sunrise"></div>' + paydayRingHtml() + '<p class="k">Ready to split</p><p class="money big">' + naira(land) + '</p><p class="sub">Arrived in your account. Split it across your plan so every naira has a job.</p><button class="btn btn-sun" id="split">' + I.split + 'Split now</button></div>'
+      : '<div class="hero"><div class="sunrise"></div>' + paydayRingHtml() + '<p class="k">Across your plan</p><p class="money big">' + naira(totalBalance()) + '</p><p class="sub">' + (totalBalance() ? 'Every naira has a job.' : (isActive() ? 'Send your salary to your Enough account to fill your plan.' : 'Your account is still being verified.')) + '</p>' + (totalBalance() ? '' : '<button class="btn btn-sun" id="fund2">' + I.add + 'Add money</button>') + '</div>';
     screen(
       '<div class="hello"><div><p class="muted" style="font-size:14px">' + greeting() + ',</p><h1>' + esc(name) + '</h1></div><button class="avatar" type="button" id="me" aria-label="Profile">' + esc(initials(S.me && S.me.name).toUpperCase()) + '</button></div>' +
       (!isActive() ? '<button class="note" id="verifying" style="display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:1px solid var(--sun-soft);margin:0 0 14px">' + I.clock.replace('36', '20').replace('36', '20') + '<span style="flex:1">We’re still verifying your identity. Funding and payments unlock when it’s done.</span></button>' : '') +
       hero +
       '<div class="quick"><button type="button" data-q="fund">' + I.add + 'Add money</button><button type="button" data-q="pay">' + I.send + 'Pay</button><button type="button" data-q="split">' + I.split + 'Split</button></div>' +
       installBanner() +
-      '<div class="section-h"><h3>Your purposes</h3><button type="button" id="edit">Edit plan</button></div>' +
+      '<div class="section-h"><h3>Your pockets</h3><button type="button" id="edit">Edit plan</button></div>' +
       (ps.length ? '<div class="tiles">' + ps.map(function (p, i) {
         var bal = kobo(p.balanceKobo), lk = kobo(p.lockedKobo);
         return '<button type="button" class="tile" data-p="' + esc(p.id) + '"><span class="n"><span class="dot" style="background:' + colorFor(i) + '"></span>' + esc(p.name) + '</span>' +
           '<span class="money">' + naira(spendable(p)) + '</span>' +
           '<span class="bar"><i style="width:' + (bal ? Math.round(spendable(p) / bal * 100) : 0) + '%;background:' + colorFor(i) + '"></i></span>' +
           '<span class="meta">' + (lk ? '<span class="lock">' + I.lock + naira(lk) + ' unlocks later</span>' : bal ? 'Ready to use' : (p.targetPercent ? p.targetPercent + '% of each split' : 'Empty')) + '</span></button>';
-      }).join('') + '</div>' : '<div class="card empty">No purposes yet. <button class="btn btn-text" id="mk" style="width:auto;display:inline">Build your plan</button></div>'),
+      }).join('') + '</div>' : '<div class="card empty">No pockets yet. <button class="btn btn-text" id="mk" style="width:auto;display:inline">Build your plan</button></div>'),
       { nav: true });
     $('#me').onclick = function () { go('profile'); };
     var v = $('#verifying'); if (v) v.onclick = function () { go('account'); };
@@ -927,7 +998,7 @@ textarea.input{height:auto;min-height:160px;padding:14px 16px;line-height:1.5;re
         var body = { amountKobo: amounts[i] }; if (pace[i]) body.schedule = { tranches: 4, intervalDays: 7 };
         api('/enough/purposes/' + encodeURIComponent(ps[i].id) + '/allocate', { method: 'POST', body: body })
           .then(function () { done.push(ps[i].name); i++; next(); })
-          .catch(function (x) { busy(btn, false); showErr($('#serr'), (done.length ? 'Split ' + done.length + ' of ' + ps.length + ' purposes, then stopped: ' : '') + x.message); loadMoney().then(function () { if (current === 'home') routes.home(); }); });
+          .catch(function (x) { busy(btn, false); showErr($('#serr'), (done.length ? 'Split ' + done.length + ' of ' + ps.length + ' pockets, then stopped: ' : '') + x.message); loadMoney().then(function () { if (current === 'home') routes.home(); }); });
       })();
       function finish() { loadMoney().then(function () { go('home', null, true); toast('Split done. Every naira has a job.'); }); }
     };
@@ -1117,7 +1188,7 @@ textarea.input{height:auto;min-height:160px;padding:14px 16px;line-height:1.5;re
         '<div class="kv"><span>To</span><span>' + esc(d.accountName) + '</span></div>' +
         '<div class="kv"><span>Bank</span><span>' + esc(bankName) + ' · ' + esc(d.accountNumber) + '</span></div>' +
         '<div class="kv"><span>From</span><span>' + esc(fromName) + '</span></div>' +
-      '</div><p class="hint" style="margin-top:12px">Only ' + esc(fromName) + ' is used. Your other purposes stay untouched.</p>' +
+      '</div><p class="hint" style="margin-top:12px">Only ' + esc(fromName) + ' is used. Your other pockets stay untouched.</p>' +
       '<button class="btn btn-ink" id="send" style="margin-top:18px">Confirm with PIN</button>');
     $('#send', el).onclick = function () {
       askPin('Enter your PIN', 'To send ' + naira(d.amount) + ' to ' + d.accountName + '.', function (pin) {
@@ -1157,14 +1228,15 @@ textarea.input{height:auto;min-height:160px;padding:14px 16px;line-height:1.5;re
       (ps.length ? '<div class="planbar" aria-hidden="true">' + ps.filter(function (p) { return p.targetPercent; }).map(function (p, i) { return '<i style="flex:' + p.targetPercent + ';background:' + colorFor(ps.indexOf(p)) + '"></i>'; }).join('') + '</div>' : '') +
       '<div class="list" style="margin-top:14px">' + (ps.length ? ps.map(function (p, i) {
         return '<button class="row" data-p="' + esc(p.id) + '"><span class="dot" style="background:' + colorFor(i) + '"></span><div><p class="t">' + esc(p.name) + '</p><p class="s">' + (p.targetPercent ? p.targetPercent + '% · ' + paceLabel(p.name).toLowerCase() : 'Not in the split') + '</p></div><div class="r"><p class="money" style="font-size:16px">' + naira(p.balanceKobo) + '</p></div>' + I.chev + '</button>';
-      }).join('') : '<p class="empty">No purposes yet.</p>') + '</div>' +
+      }).join('') : '<p class="empty">No pockets yet.</p>') + '</div>' +
       (tp && tp !== 100 ? '<p class="note">Your shares add up to ' + tp + '%. Edit your plan so they make 100%.</p>' : '') +
-      '<div class="btn-row" style="margin-top:16px"><button class="btn btn-sun" id="edit">Edit plan</button></div>' +
+      '<div class="btn-row" style="margin-top:16px"><button class="btn btn-sun" id="edit">Edit plan</button>' + (ps.length > 1 ? '<button class="btn btn-line" id="move">Move money</button>' : '') + '</div>' +
       '<button class="btn btn-text" id="redo">Rebuild from my description</button>',
       { nav: true });
     $$('[data-p]').forEach(function (b) { b.onclick = function () { go('purpose', b.getAttribute('data-p')); }; });
     $('#edit').onclick = function () { S.draftPlan = null; go('review'); };
     $('#redo').onclick = function () { go('describe'); };
+    var moveBtn = $('#move'); if (moveBtn) moveBtn.onclick = function () { go('move-money'); };
     $('#lvl').onclick = function () {
       var el = openSheet('<h2>Pacing</h2><p class="lede">Applies the next time you split. Money already split keeps its schedule.</p><div class="levels">' + LEVELS.map(function (l) {
         return '<button type="button" class="level" data-l="' + l[0] + '" aria-pressed="' + (level() === l[0]) + '"><span class="radio"></span><div><b>' + l[1] + '</b><span>' + l[2] + '</span></div></button>';
@@ -1172,6 +1244,113 @@ textarea.input{height:auto;min-height:160px;padding:14px 16px;line-height:1.5;re
       $$('[data-l]', el).forEach(function (b) { b.onclick = function () { var l = b.getAttribute('data-l'); S.prefs.level = l; savePrefs(); closeSheet(); routes.plan(); toast('Pacing set to ' + LEVELS.filter(function (x) { return x[0] === l; })[0][1]); }; });
     };
   };
+
+  // "Financial discipline plans" — fee/delay by the account's real,
+  // server-side strictness level (not S.prefs.level/"Pacing" above, a
+  // separate, device-only, API-disconnected setting). Mirrors
+  // EnoughPurposesService's own STRICTNESS_RULES so the preview here
+  // matches what the server actually charges.
+  var STRICTNESS_RULES = { beginner: { fee: 0, days: 0 }, intermediate: { fee: 2, days: 3 }, hardcore: { fee: 3, days: 5 } };
+  var DISCIPLINE_LEVELS = [
+    ['beginner', 'Beginner', 'Move money between pockets anytime — no fee, available right away.'],
+    ['intermediate', 'Intermediate', '2% fee, available in 3 days. Locks your level for 30 days.'],
+    ['hardcore', 'Hardcore', '3% fee, available in 5 days. Locks your level for 30 days.'],
+  ];
+  function disciplineLevel() { return (S.account && S.account.strictnessLevel) || 'beginner'; }
+  function disciplineRule() { return STRICTNESS_RULES[disciplineLevel()]; }
+  function disciplineLockedUntil() {
+    var u = S.account && S.account.strictnessLockedUntil;
+    return u && new Date(u) > new Date() ? u : null;
+  }
+
+  routes['move-money'] = function () {
+    var ps = ordered();
+    if (ps.length < 2) { go('plan', null, true); return; }
+    var st = { fromId: ps[0].id, toId: ps[1].id, amount: 0, step: 'form' };
+
+    function purpose(id) { return ps.filter(function (p) { return p.id === id; })[0]; }
+
+    function draw() {
+      var from = purpose(st.fromId), to = purpose(st.toId), r = disciplineRule();
+      if (st.step === 'confirm') {
+        var feeKobo = Math.floor(st.amount * r.fee / 100), netKobo = st.amount - feeKobo;
+        screen(topbar('Confirm transfer', false) +
+          '<p class="hint">' + esc(from.name) + ' → ' + esc(to.name) + '</p>' +
+          '<h1 class="title" style="margin-top:4px">' + naira(st.amount) + '</h1>' +
+          (r.fee ? '<div class="card" style="margin-top:16px;padding:14px 16px"><p class="t" style="font-weight:700">A ' + r.fee + '% fee applies</p><p class="s" style="margin-top:4px">Moving money between your own pockets costs ' + r.fee + '% on ' + disciplineLevel() + ', available in ' + r.days + ' day' + (r.days === 1 ? '' : 's') + '.</p></div>' : '') +
+          '<div class="card" style="margin-top:14px;padding:6px 16px">' +
+            '<div class="kv"><span>Amount requested</span><span>' + naira(st.amount) + '</span></div>' +
+            (r.fee ? '<div class="kv"><span>Transfer fee (' + r.fee + '%)</span><span>−' + naira(feeKobo) + '</span></div>' : '') +
+            '<div class="kv"><span>' + esc(to.name) + ' receives</span><span>' + naira(netKobo) + '</span></div>' +
+          '</div>' +
+          '<p class="err" id="err" hidden></p>' +
+          '<div class="cta"><button class="btn btn-ink" id="confirm">Confirm transfer</button><button class="btn btn-text" id="cancel">Cancel</button></div>');
+        $('#cancel').onclick = function () { st.step = 'form'; draw(); };
+        $('#confirm').onclick = function () {
+          var btn = this;
+          busy(btn, true, 'Moving');
+          api('/enough/purposes/transfer', { method: 'POST', body: { fromPurposeId: st.fromId, toPurposeId: st.toId, amountKobo: st.amount } })
+            .then(function (result) {
+              S.purposes = null;
+              loadMoney().catch(function () {}).then(function () { moveResult(result); });
+            })
+            .catch(function (x) { busy(btn, false); showErr($('#err'), x.message); });
+        };
+        return;
+      }
+
+      screen(topbar('Move money', 'plan') +
+        '<p class="eyebrow">From</p><div class="chips" style="margin-top:8px">' +
+          ps.map(function (p, i) { return '<button class="chip" data-from="' + esc(p.id) + '" aria-pressed="' + (st.fromId === p.id) + '"><span class="dot" style="background:' + colorFor(i) + '"></span>' + esc(p.name) + '</button>'; }).join('') +
+        '</div><p class="hint" id="avail" style="margin-top:4px"></p>' +
+        '<p class="eyebrow" style="margin-top:14px">To</p><div class="chips" style="margin-top:8px">' +
+          ps.filter(function (p) { return p.id !== st.fromId; }).map(function (p, i) { return '<button class="chip" data-to="' + esc(p.id) + '" aria-pressed="' + (st.toId === p.id) + '">' + esc(p.name) + '</button>'; }).join('') +
+        '</div>' +
+        '<p class="eyebrow" style="margin-top:14px">Amount</p>' +
+        '<div class="amount"><span>₦</span><input id="amt" inputmode="decimal" placeholder="0" aria-label="Amount in naira"></div>' +
+        (r.fee ? '<p class="hint">' + r.fee + '% fee applies on ' + disciplineLevel() + ' — available in ' + r.days + ' day' + (r.days === 1 ? '' : 's') + '.</p>' : '<p class="hint">No fee on beginner — available instantly.</p>') +
+        '<p class="err" id="err" hidden></p>' +
+        '<div class="cta"><button class="btn btn-ink" id="next">Continue</button></div>',
+        { nav: true });
+
+      function paintAvail() { $('#avail').innerHTML = esc(from.name) + ': <b>' + naira(spendable(from)) + '</b> available'; }
+      paintAvail();
+      $$('[data-from]').forEach(function (b) {
+        b.onclick = function () {
+          st.fromId = b.getAttribute('data-from');
+          if (st.toId === st.fromId) st.toId = ps.filter(function (p) { return p.id !== st.fromId; })[0].id;
+          draw();
+        };
+      });
+      $$('[data-to]').forEach(function (b) { b.onclick = function () { st.toId = b.getAttribute('data-to'); draw(); }; });
+      var amt = $('#amt');
+      amt.oninput = function () { amt.value = fmtTyping(amt.value); };
+      amt.value = st.amount ? fmtTyping(String(st.amount / 100)) : '';
+      $('#next').onclick = function () {
+        var err = $('#err'), amountKobo = toKobo(amt.value);
+        if (!amountKobo) return showErr(err, 'Enter an amount.');
+        if (amountKobo > spendable(from)) return showErr(err, 'More than what\'s available in ' + from.name + '.');
+        st.amount = amountKobo;
+        st.step = 'confirm';
+        draw();
+      };
+    }
+    draw();
+  };
+
+  function moveResult(r) {
+    history.replaceState(null, '', '#/plan');
+    screen('<div class="result"><div class="badge" style="background:var(--orange);color:var(--ink)">' + I.check + '</div><h1 class="title">Moved</h1><p class="lede">' + naira(r.netKobo) + ' to ' + esc(r.toPurpose.name) + '</p></div>' +
+      '<div class="card" style="margin-top:22px;padding:6px 16px">' +
+        '<div class="kv"><span>From</span><span>' + esc(r.fromPurpose.name) + '</span></div>' +
+        '<div class="kv"><span>New ' + esc(r.fromPurpose.name) + ' balance</span><span>' + naira(r.fromPurpose.balanceKobo) + '</span></div>' +
+        (Number(r.feeKobo) ? '<div class="kv"><span>Transfer fee</span><span>' + naira(r.feeKobo) + '</span></div>' : '') +
+        '<div class="kv"><span>New ' + esc(r.toPurpose.name) + ' balance</span><span>' + naira(r.toPurpose.balanceKobo) + '</span></div>' +
+      '</div>' +
+      (Number(r.feeKobo) ? '<p class="footnote" style="margin-top:12px">The ' + esc(disciplineLevel()) + ' fee is kept by Enough.</p>' : '') +
+      '<div class="cta"><button class="btn btn-sun" id="done">Done</button></div>');
+    $('#done').onclick = function () { go('plan', null, true); };
+  }
 
   /* =================================================================
      SCREENS: Activity tab
@@ -1188,7 +1367,8 @@ textarea.input{height:auto;min-height:160px;padding:14px 16px;line-height:1.5;re
       $('#feed').innerHTML = groups.map(function (g) {
         return '<p class="day">' + g.l + '</p><div class="list">' + g.items.map(function (e) {
           if (e.type === 'deposit') return '<div class="row"><span class="ico" style="background:var(--good-soft);color:var(--good)">' + I.arrowIn + '</span><div><p class="t">Money in</p><p class="s">' + dTime(e.occurredAt) + '</p></div><p class="r money in" style="font-size:16px">+' + naira(e.amountKobo) + '</p></div>';
-          if (e.type === 'allocation') return '<div class="row"><span class="ico" style="background:var(--sun-pale);color:var(--amber)">' + I.split + '</span><div><p class="t">Split to ' + esc(e.purposeName || 'a purpose') + '</p><p class="s">' + dTime(e.occurredAt) + '</p></div><p class="r money muted" style="font-size:15px">' + naira(e.amountKobo) + '</p></div>';
+          if (e.type === 'allocation') return '<div class="row"><span class="ico" style="background:var(--sun-pale);color:var(--amber)">' + I.split + '</span><div><p class="t">Split to ' + esc(e.purposeName || 'a pocket') + '</p><p class="s">' + dTime(e.occurredAt) + '</p></div><p class="r money muted" style="font-size:15px">' + naira(e.amountKobo) + '</p></div>';
+          if (e.type === 'pocket_transfer') return '<div class="row"><span class="ico" style="background:var(--sun-pale);color:var(--amber)">' + I.split + '</span><div><p class="t">' + esc(e.fromPurposeName || '') + ' → ' + esc(e.toPurposeName || '') + '</p><p class="s">' + dTime(e.occurredAt) + (Number(e.feeKobo) ? ' · ' + naira(e.feeKobo) + ' fee' : '') + '</p></div><p class="r money muted" style="font-size:15px">' + naira(e.amountKobo) + '</p></div>';
           var st = e.paymentStatus || 'processing';
           return '<div class="row"><span class="ico" style="background:var(--line-soft);color:var(--ink)">' + I.send + '</span><div><p class="t">' + esc(e.recipientAccountName || 'Payment') + '</p><p class="s">' + dTime(e.occurredAt) + (st !== 'completed' ? ' · <span class="' + (st === 'failed' ? 'pill bad' : 'pill wait') + '" style="padding:1px 7px;font-size:11px">' + (st === 'failed' ? 'Failed, refunded' : 'Processing') + '</span>' : '') + '</p></div><p class="r money" style="font-size:16px;' + (st === 'failed' ? 'text-decoration:line-through;color:var(--faint)' : '') + '">−' + naira(e.amountKobo) + '</p></div>';
         }).join('') + '</div>';
@@ -1207,6 +1387,9 @@ textarea.input{height:auto;min-height:160px;padding:14px 16px;line-height:1.5;re
         '<div class="row"><div><p class="t">Phone</p><p class="s">' + esc(m.phone || '') + '</p></div></div>' +
         '<div class="row"><div><p class="t">State</p><p class="s">' + esc(m.state || '') + '</p></div></div>' +
       '</div>' +
+      '<div class="section-h"><h3>Identity</h3></div><div class="list">' +
+        '<button class="row" id="id-doc"><div><p class="t">ID number</p><p class="s">Raises your transfer and balance limits — optional</p></div><span class="r" style="color:var(--amber);font-weight:700;font-size:14px">Add</span></button>' +
+      '</div>' +
       '<div class="section-h"><h3>Security</h3></div><div class="list">' +
         '<button class="row" id="pin"><div><p class="t">Transaction PIN</p><p class="s">' + (a.hasTransactionPin ? 'Set. Used to pay and unlock money early.' : 'Not set yet') + '</p></div><span class="r" style="color:var(--amber);font-weight:700;font-size:14px">' + (a.hasTransactionPin ? 'Change' : 'Set') + '</span></button>' +
       '</div>' +
@@ -1216,6 +1399,8 @@ textarea.input{height:auto;min-height:160px;padding:14px 16px;line-height:1.5;re
       '<div class="section-h"><h3>Your plan</h3></div><div class="list">' +
         '<button class="row" id="desc"><div><p class="t">About your life</p><p class="s" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">' + esc(a.description || 'Not written yet') + '</p></div>' + I.chev + '</button>' +
         '<button class="row" id="pace"><div><p class="t">Pacing</p><p class="s">' + LEVELS.filter(function (l) { return l[0] === level(); })[0][1] + '</p></div>' + I.chev + '</button>' +
+        '<button class="row" id="discipline"><div><p class="t">Discipline level</p><p class="s">' + DISCIPLINE_LEVELS.filter(function (l) { return l[0] === disciplineLevel(); })[0][1] + (disciplineLockedUntil() ? ' · locked till ' + new Date(disciplineLockedUntil()).toLocaleDateString() : '') + '</p></div>' + I.chev + '</button>' +
+        '<button class="row" id="income"><div><p class="t">Income &amp; payday</p><p class="s">' + (a.paydayDayOfMonth ? 'Paid on the ' + ordinal(a.paydayDayOfMonth) + (a.incomeKobo ? ' · ' + naira(a.incomeKobo) : '') : 'Not set yet') + '</p></div>' + I.chev + '</button>' +
       '</div>' +
       '<div class="section-h"><h3>Help</h3></div><div class="list">' +
         '<a class="row" href="mailto:Gbadeboadebayo1000@gmail.com" style="color:inherit;text-decoration:none"><div><p class="t">Contact support</p><p class="s">Gbadeboadebayo1000@gmail.com</p></div>' + I.chev + '</a>' +
@@ -1227,6 +1412,7 @@ textarea.input{height:auto;min-height:160px;padding:14px 16px;line-height:1.5;re
       '<p class="hint" style="text-align:center;margin-top:16px">Enough · V1</p>',
       { nav: true });
     $('#acct').onclick = function () { go('fund'); };
+    $('#id-doc').onclick = function () { go('id-document'); };
     $('#pin').onclick = function () { setPinFlow(a.hasTransactionPin, function () { toast('PIN saved'); routes.profile(); }); };
     $('#notif').onclick = function () {
       if (!notifCanAsk()) return;
@@ -1234,7 +1420,75 @@ textarea.input{height:auto;min-height:160px;padding:14px 16px;line-height:1.5;re
     };
     $('#desc').onclick = function () { go('describe'); };
     $('#pace').onclick = function () { go('plan'); setTimeout(function () { var b = $('#lvl'); if (b) b.click(); }, 50); };
+    $('#discipline').onclick = function () {
+      var lockedUntil = disciplineLockedUntil();
+      var el = openSheet('<h2>Discipline level</h2><p class="lede">Sets the fee and wait when you move money between your own pockets mid-month.</p>' +
+        (lockedUntil ? '<p class="hint">Locked until ' + new Date(lockedUntil).toLocaleDateString() + '.</p>' : '') +
+        '<div class="levels">' + DISCIPLINE_LEVELS.map(function (l) {
+          return '<button type="button" class="level" data-dl="' + l[0] + '" aria-pressed="' + (disciplineLevel() === l[0]) + '"><span class="radio"></span><div><b>' + l[1] + '</b><span>' + l[2] + '</span></div></button>';
+        }).join('') + '</div>');
+      function submit(lvl) {
+        api('/enough/account/strictness', { method: 'PATCH', body: { level: lvl } }).then(function (a) {
+          S.account = a; closeSheet(); routes.profile();
+          toast('Discipline level set to ' + DISCIPLINE_LEVELS.filter(function (x) { return x[0] === lvl; })[0][1]);
+        }).catch(function (x) { closeSheet(); toast(x.message, true); });
+      }
+      $$('[data-dl]', el).forEach(function (b) {
+        b.onclick = function () {
+          var lvl = b.getAttribute('data-dl');
+          if (lvl === disciplineLevel()) { closeSheet(); return; }
+          if (lvl === 'beginner') { submit(lvl); return; }
+          var label = DISCIPLINE_LEVELS.filter(function (x) { return x[0] === lvl; })[0][1];
+          el.innerHTML = '<div class="grab"></div><h2>You\'ll be on ' + label + ' for the next 30 days</h2><p class="lede">After that, you can switch levels again.</p>' +
+            '<div class="cta"><button class="btn btn-ink" id="dl-ok">OK, set it</button><button class="btn btn-text" id="dl-cancel">Cancel</button></div>';
+          $('#dl-ok', el).onclick = function () { submit(lvl); };
+          $('#dl-cancel', el).onclick = function () { closeSheet(); };
+        };
+      });
+    };
+    $('#income').onclick = function () {
+      var el = openSheet('<h2>Income &amp; payday</h2><p class="lede">Used to show how much is safe to spend until your next payday.</p>' +
+        '<div class="field"><label for="payday-day">Day of the month you\'re paid</label><input class="input" id="payday-day" inputmode="numeric" maxlength="2" placeholder="e.g. 25" value="' + (a.paydayDayOfMonth || '') + '"></div>' +
+        '<div class="field"><label for="income-amt">Expected income</label><div class="amount"><span>₦</span><input id="income-amt" inputmode="decimal" placeholder="0" value="' + (a.incomeKobo ? fmtTyping(String(kobo(a.incomeKobo) / 100)) : '') + '"></div></div>' +
+        '<p class="err" id="ierr" hidden></p><button class="btn btn-ink" id="income-save" style="margin-top:16px">Save</button>');
+      var amt = $('#income-amt', el); fitAmount(amt);
+      amt.oninput = function () { amt.value = fmtTyping(amt.value); fitAmount(amt); };
+      $('#income-save', el).onclick = function () {
+        var btn = this, err = $('#ierr', el);
+        var day = parseInt($('#payday-day', el).value, 10);
+        var incomeKobo = toKobo(amt.value);
+        if (!day || day < 1 || day > 31) return showErr(err, 'Enter a day between 1 and 31.');
+        if (!incomeKobo) return showErr(err, 'Enter your expected income.');
+        showErr(err, ''); busy(btn, true);
+        api('/enough/account/income', { method: 'PATCH', body: { paydayDayOfMonth: day, incomeKobo: incomeKobo } })
+          .then(function (acct) { S.account = acct; closeSheet(); routes.profile(); toast('Income & payday saved'); })
+          .catch(function (x) { busy(btn, false); showErr(err, x.message); });
+      };
+    };
     $('#out').onclick = function () { signOut(); };
+  };
+
+  var ID_DOC_TYPES = [['nin_slip', 'NIN slip'], ['passport', 'Passport'], ['drivers_license', "Driver's license"], ['voters_card', "Voter's card"]];
+  routes['id-document'] = function () {
+    screen(topbar('', 'profile') +
+      '<p class="eyebrow">Identity</p><h1 class="title">Add your ID number</h1>' +
+      '<p class="lede">Not required to use Enough — this raises your transfer and balance limits. No document photo needed, just the number.</p>' +
+      '<form id="f" novalidate>' +
+        '<div class="field"><label for="doc-type">ID type</label><select class="input" id="doc-type">' + ID_DOC_TYPES.map(function (t) { return '<option value="' + t[0] + '">' + t[1] + '</option>'; }).join('') + '</select></div>' +
+        '<div class="field"><label for="doc-number">ID number</label><input class="input" id="doc-number" autocomplete="off"></div>' +
+        '<p class="err" id="err" hidden></p>' +
+        '<div class="cta"><button class="btn btn-ink" type="submit">Add ID number</button></div>' +
+      '</form>');
+    $('#f').onsubmit = function (e) {
+      e.preventDefault();
+      var err = $('#err'), btn = $('button[type=submit]', this);
+      var body = { documentType: $('#doc-type').value, documentNumber: $('#doc-number').value.trim() };
+      if (body.documentNumber.length < 4) return showErr(err, 'Enter your ID number.');
+      showErr(err, ''); busy(btn, true, 'Adding');
+      api('/enough/account/identity-document', { method: 'POST', body: body })
+        .then(function () { toast('ID number added'); go('profile', null, true); })
+        .catch(function (x) { busy(btn, false); showErr(err, x.message); });
+    };
   };
 
   /* =================================================================

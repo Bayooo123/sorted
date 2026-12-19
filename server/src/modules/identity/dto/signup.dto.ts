@@ -1,4 +1,4 @@
-import { IsEmail, IsIn, IsString, Length, Matches } from 'class-validator';
+import { IsEmail, IsIn, IsOptional, IsString, Length, Matches } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { NIGERIAN_STATES } from '../../../common/nigerian-states';
 
@@ -19,9 +19,13 @@ export class SignupDto {
   @Length(1, 200)
   name!: string;
 
-  @ApiProperty({ enum: NIGERIAN_STATES })
+  // Required for Sorted (logistics/pickup routing); not shown on Enough's
+  // sign-up screen at all, so this can't be required globally — see
+  // IdentityService.signup, which only validates/stores it when sent.
+  @ApiProperty({ enum: NIGERIAN_STATES, required: false })
+  @IsOptional()
   @IsIn(NIGERIAN_STATES)
-  state!: string;
+  state?: string;
 
   @ApiProperty({ minLength: 8, description: 'At least 8 characters' })
   @IsString()

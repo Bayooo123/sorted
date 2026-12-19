@@ -68,6 +68,7 @@ function toKycRequestView(request: {
   reviewedAt: Date | null;
   purpose: string;
   documentType: string | null;
+  documentNumber: string | null;
 }): KycRequestView {
   return {
     id: request.id,
@@ -78,6 +79,7 @@ function toKycRequestView(request: {
     reviewedAt: request.reviewedAt,
     purpose: request.purpose as KycRequestView['purpose'],
     documentType: request.documentType as KycRequestView['documentType'],
+    documentNumber: request.documentNumber,
   };
 }
 
@@ -153,9 +155,12 @@ export class IdentityService implements IdentityPort {
     const email = input.email.trim().toLowerCase();
     const phone = input.phone.trim();
     const name = input.name.trim();
-    const state = input.state.trim();
 
-    if (!(NIGERIAN_STATES as readonly string[]).includes(state)) {
+    // Optional — see SignupInput's doc comment. Enough never collects it at
+    // all, so this can't require a value; Sorted's clients keep sending it
+    // and it's still validated when they do.
+    const state = input.state?.trim();
+    if (state !== undefined && !(NIGERIAN_STATES as readonly string[]).includes(state)) {
       throw new BadRequestException(`Unknown state "${state}"`);
     }
 
@@ -168,7 +173,7 @@ export class IdentityService implements IdentityPort {
 
     const passwordHash = await bcrypt.hash(input.password, BCRYPT_ROUNDS);
     const user = await this.prisma.user.create({
-      data: { email, phone, name, state, passwordHash, roleFlags: [], lastLoginAt: new Date() },
+      data: { email, phone, name, state: state ?? null, passwordHash, roleFlags: [], lastLoginAt: new Date() },
     });
 
     // Fire-and-log, not fire-and-fail: a Resend outage is real, but it

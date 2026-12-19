@@ -143,11 +143,11 @@ export class EnoughPaymentsService {
     let purposeId: string | null = null;
     if (source.type === 'purpose') {
       const purpose = await this.prisma.enoughPurpose.findUnique({ where: { id: source.purposeId } });
-      if (!purpose || purpose.enoughAccountId !== account.id) throw new NotFoundException('Purpose not found.');
+      if (!purpose || purpose.enoughAccountId !== account.id) throw new NotFoundException('Pocket not found.');
       const locked = await this.lockedKoboForPurpose(purpose.id);
       const available = purpose.balanceKobo - locked;
       if (available < amountKobo) {
-        throw new BadRequestException('Not enough unlocked money in that purpose to send that much.');
+        throw new BadRequestException('Not enough unlocked money in that pocket to send that much.');
       }
       purposeId = purpose.id;
     }
@@ -159,7 +159,7 @@ export class EnoughPaymentsService {
           data: { balanceKobo: { decrement: amountKobo } },
         });
         // Belt-and-suspenders against a race between the lock check above and this update — see allocate()'s own comment on the same pattern.
-        if (debited.count === 0) throw new BadRequestException('Not enough in that purpose to send that much.');
+        if (debited.count === 0) throw new BadRequestException('Not enough in that pocket to send that much.');
       } else {
         const debited = await tx.enoughAccount.updateMany({
           where: { id: account.id, availableBalanceKobo: { gte: amountKobo } },
