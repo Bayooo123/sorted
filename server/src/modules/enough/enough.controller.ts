@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
-import { ApiCreatedResponse, ApiExcludeEndpoint, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiCreatedResponse, ApiExcludeEndpoint, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { AuthenticatedUser, JwtAuthGuard } from '../../common/auth/jwt-auth.guard';
 import { AdminGuard } from '../../common/auth/admin.guard';
 import { CurrentUser } from '../../common/auth/current-user.decorator';
@@ -29,6 +29,7 @@ export class EnoughController {
   constructor(private readonly accounts: EnoughAccountsService) {}
 
   @ApiCreatedResponse({ type: EnoughAccountViewResponseDto })
+  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Post()
   submitIdentity(@CurrentUser() user: AuthenticatedUser, @Body() dto: SubmitIdentityDto): Promise<EnoughAccountViewResponseDto> {
@@ -36,6 +37,7 @@ export class EnoughController {
   }
 
   @ApiOkResponse({ type: EnoughAccountViewResponseDto })
+  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Get()
   getAccount(@CurrentUser() user: AuthenticatedUser): Promise<EnoughAccountViewResponseDto> {
@@ -48,6 +50,7 @@ export class EnoughController {
    * signup). See AddIdentityDocumentDto's doc comment.
    */
   @ApiOkResponse({ type: OkResponseDto })
+  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Post('identity-document')
   async addIdentityDocument(@CurrentUser() user: AuthenticatedUser, @Body() dto: AddIdentityDocumentDto): Promise<OkResponseDto> {
@@ -56,6 +59,7 @@ export class EnoughController {
   }
 
   @ApiOkResponse({ type: OkResponseDto })
+  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Patch('pin')
   async setPin(@CurrentUser() user: AuthenticatedUser, @Body() dto: SetTransactionPinDto): Promise<OkResponseDto> {
@@ -70,6 +74,7 @@ export class EnoughController {
    * rule a ConflictException here is reporting.
    */
   @ApiOkResponse({ type: EnoughAccountViewResponseDto })
+  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Patch('strictness')
   setStrictness(@CurrentUser() user: AuthenticatedUser, @Body() dto: SetStrictnessLevelDto): Promise<EnoughAccountViewResponseDto> {
@@ -77,6 +82,7 @@ export class EnoughController {
   }
 
   @ApiOkResponse({ type: HistoryPageResponseDto })
+  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Get('history')
   getHistory(@CurrentUser() user: AuthenticatedUser, @Query() { page, limit }: PaginationQueryDto): Promise<HistoryPageResponseDto> {
@@ -84,6 +90,7 @@ export class EnoughController {
   }
 
   @ApiOkResponse({ type: OkResponseDto })
+  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Patch('description')
   async updateDescription(@CurrentUser() user: AuthenticatedUser, @Body() dto: UpdateDescriptionDto): Promise<OkResponseDto> {
@@ -96,6 +103,7 @@ export class EnoughController {
    * comment on why this is separate from the free-text description above.
    */
   @ApiOkResponse({ type: EnoughAccountViewResponseDto })
+  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Patch('income')
   setIncome(@CurrentUser() user: AuthenticatedUser, @Body() dto: SetIncomeDto): Promise<EnoughAccountViewResponseDto> {
@@ -109,6 +117,7 @@ export class EnoughController {
    * ENOUGH_TEST_CREDIT_ENABLED isn't exactly 'true'.
    */
   @ApiExcludeEndpoint()
+  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Post('test-credit')
   testCredit(@CurrentUser() user: AuthenticatedUser, @Body() dto: TestCreditDto): Promise<EnoughAccountViewResponseDto> {

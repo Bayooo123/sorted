@@ -1,5 +1,5 @@
 import { Body, Controller, Post, UseGuards } from '@nestjs/common';
-import { ApiCreatedResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiCreatedResponse, ApiTags } from '@nestjs/swagger';
 import { AuthenticatedUser, JwtAuthGuard } from '../../common/auth/jwt-auth.guard';
 import { CurrentUser } from '../../common/auth/current-user.decorator';
 import { EnoughPlanService } from './enough-plan.service';
@@ -14,6 +14,7 @@ export class EnoughPlanController {
   constructor(private readonly plan: EnoughPlanService) {}
 
   @ApiCreatedResponse({ type: PlanPurposeResponseDto, isArray: true })
+  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Post('generate')
   generate(@CurrentUser() user: AuthenticatedUser): Promise<PlanPurposeResponseDto[]> {
@@ -21,6 +22,7 @@ export class EnoughPlanController {
   }
 
   @ApiCreatedResponse({ type: PurposeViewResponseDto, isArray: true })
+  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Post('apply')
   apply(@CurrentUser() user: AuthenticatedUser, @Body() dto: ApplyPlanDto): Promise<PurposeViewResponseDto[]> {

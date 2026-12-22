@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
-import { ApiCreatedResponse, ApiExcludeEndpoint, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiCreatedResponse, ApiExcludeEndpoint, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { IdentityService } from './identity.service';
 import { AuthResultResponseDto } from './dto/auth-result.response.dto';
 import { IdentityUserResponseDto } from './dto/identity-user.response.dto';
@@ -59,6 +59,7 @@ export class IdentityController {
   }
 
   @ApiOkResponse({ type: IdentityUserResponseDto })
+  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Get('me')
   getMe(@CurrentUser() user: AuthenticatedUser): Promise<IdentityUserResponseDto> {
@@ -66,6 +67,7 @@ export class IdentityController {
   }
 
   @ApiOkResponse({ type: IdentityUserResponseDto })
+  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Patch('me/profile')
   updateProfile(@CurrentUser() user: AuthenticatedUser, @Body() dto: UpdateProfileDto): Promise<IdentityUserResponseDto> {
@@ -77,6 +79,7 @@ export class IdentityController {
   // an HTTP route; the payout-details screen needs to show what's
   // already saved, not just write blind.
   @ApiExcludeEndpoint()
+  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Get('me/payout-destination')
   getPayoutDestination(@CurrentUser() user: AuthenticatedUser) {
@@ -84,6 +87,7 @@ export class IdentityController {
   }
 
   @ApiExcludeEndpoint()
+  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Patch('me/payout-destination')
   setPayoutDestination(@CurrentUser() user: AuthenticatedUser, @Body() dto: PayoutDestinationDto) {
@@ -91,6 +95,7 @@ export class IdentityController {
   }
 
   @ApiExcludeEndpoint()
+  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Post('me/role-profile')
   completeRoleProfile(@CurrentUser() user: AuthenticatedUser, @Body() dto: CompleteRoleProfileDto) {
@@ -98,6 +103,7 @@ export class IdentityController {
   }
 
   @ApiOkResponse({ type: IdentityUserResponseDto })
+  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Patch('me/avatar')
   updateAvatar(@CurrentUser() user: AuthenticatedUser, @Body() dto: UpdateAvatarDto): Promise<IdentityUserResponseDto> {
@@ -105,6 +111,7 @@ export class IdentityController {
   }
 
   @ApiExcludeEndpoint()
+  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Post('me/kyc/apply')
   applyForKyc(@CurrentUser() user: AuthenticatedUser, @Body() dto: ApplyKycDto) {
@@ -112,6 +119,7 @@ export class IdentityController {
   }
 
   @ApiExcludeEndpoint()
+  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Get('me/kyc')
   getMyKyc(@CurrentUser() user: AuthenticatedUser) {
