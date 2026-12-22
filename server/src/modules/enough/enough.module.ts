@@ -7,10 +7,12 @@ import { EnoughAccountsService } from './enough-accounts.service';
 import { EnoughPurposesService } from './enough-purposes.service';
 import { EnoughPlanService } from './enough-plan.service';
 import { EnoughPaymentsService } from './enough-payments.service';
+import { EnoughPayeesService } from './enough-payees.service';
 import { EnoughController } from './enough.controller';
 import { EnoughPurposesController } from './enough-purposes.controller';
 import { EnoughPlanController } from './enough-plan.controller';
 import { EnoughPaymentsController } from './enough-payments.controller';
+import { EnoughPayeesController } from './enough-payees.controller';
 import { EnoughWebhookController } from './enough-webhook.controller';
 import { EnoughPayoutWebhookController } from './enough-payout-webhook.controller';
 import { NombaWebhookController } from './nomba-webhook.controller';
@@ -48,6 +50,7 @@ import {
     EnoughPurposesController,
     EnoughPlanController,
     EnoughPaymentsController,
+    EnoughPayeesController,
     EnoughWebhookController,
     EnoughPayoutWebhookController,
     NombaWebhookController,
@@ -60,6 +63,7 @@ import {
     EnoughPurposesService,
     EnoughPlanService,
     EnoughPaymentsService,
+    EnoughPayeesService,
     SettlementSweepService,
     BachsConnectAccountProvider,
     BachsPayoutProvider,
