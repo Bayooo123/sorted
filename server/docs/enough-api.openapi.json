@@ -258,6 +258,47 @@
         ]
       }
     },
+    "/enough/account/identity-document": {
+      "post": {
+        "operationId": "EnoughController_addIdentityDocument",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddIdentityDocumentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Enough - Account"
+        ]
+      }
+    },
     "/enough/account/pin": {
       "patch": {
         "operationId": "EnoughController_setPin",
@@ -279,6 +320,37 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/OkResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Enough - Account"
+        ]
+      }
+    },
+    "/enough/account/strictness": {
+      "patch": {
+        "operationId": "EnoughController_setStrictness",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetStrictnessLevelDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnoughAccountViewResponseDto"
                 }
               }
             }
@@ -353,6 +425,37 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/OkResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Enough - Account"
+        ]
+      }
+    },
+    "/enough/account/income": {
+      "patch": {
+        "operationId": "EnoughController_setIncome",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetIncomeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnoughAccountViewResponseDto"
                 }
               }
             }
@@ -446,6 +549,37 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AllocateResultResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Enough - Purposes"
+        ]
+      }
+    },
+    "/enough/purposes/transfer": {
+      "post": {
+        "operationId": "EnoughPurposesController_transfer",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferBetweenPurposesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PocketTransferResultResponseDto"
                 }
               }
             }
@@ -855,7 +989,6 @@
           "email",
           "phone",
           "name",
-          "state",
           "password"
         ]
       },
@@ -1152,31 +1285,16 @@
             "maxLength": 11,
             "description": "11-digit Nigerian Bank Verification Number"
           },
-          "documentBase64": {
+          "dateOfBirth": {
             "type": "string",
-            "description": "Data URI (image/png, image/jpeg or image/webp) of the ID document named by documentType — the \"upload your ID\" step in the design. Optional at submit time; filed for manual review once both this and documentType are sent."
-          },
-          "documentType": {
-            "type": "string",
-            "enum": [
-              "nin_slip",
-              "passport",
-              "drivers_license",
-              "voters_card"
-            ],
-            "description": "Which document documentBase64 is a photo of."
-          },
-          "documentNote": {
-            "type": "string",
-            "minLength": 0,
-            "maxLength": 500,
-            "description": "Optional note to the reviewer, e.g. why a document looks unusual."
+            "description": "ISO 8601 date (YYYY-MM-DD), e.g. 1991-04-15"
           }
         },
         "required": [
           "firstName",
           "lastName",
-          "bvn"
+          "bvn",
+          "dateOfBirth"
         ]
       },
       "EnoughAccountViewResponseDto": {
@@ -1226,6 +1344,34 @@
             "type": "string",
             "nullable": true,
             "description": "Free-text \"describe yourself\" — null until saved."
+          },
+          "strictnessLevel": {
+            "type": "string",
+            "enum": [
+              "beginner",
+              "intermediate",
+              "hardcore"
+            ]
+          },
+          "strictnessLockedUntil": {
+            "type": "string",
+            "nullable": true,
+            "description": "Null when not locked (always true for beginner) — otherwise the level can't change again until this date."
+          },
+          "paydayDayOfMonth": {
+            "type": "number",
+            "nullable": true,
+            "description": "Day of the month the user gets paid — null until set."
+          },
+          "incomeKobo": {
+            "type": "string",
+            "nullable": true,
+            "description": "Expected income per pay period, in kobo — null until set."
+          },
+          "nextPaydayAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "Derived from paydayDayOfMonth relative to now — null whenever that is."
           }
         },
         "required": [
@@ -1237,7 +1383,56 @@
           "bankCode",
           "availableBalanceKobo",
           "hasTransactionPin",
-          "description"
+          "description",
+          "strictnessLevel",
+          "strictnessLockedUntil",
+          "paydayDayOfMonth",
+          "incomeKobo",
+          "nextPaydayAt"
+        ]
+      },
+      "AddIdentityDocumentDto": {
+        "type": "object",
+        "properties": {
+          "documentType": {
+            "type": "string",
+            "enum": [
+              "nin_slip",
+              "passport",
+              "drivers_license",
+              "voters_card"
+            ]
+          },
+          "documentNumber": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 20,
+            "description": "The ID number itself (e.g. the 11-digit NIN) — not a document upload."
+          },
+          "note": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 500,
+            "description": "Optional note to the reviewer."
+          }
+        },
+        "required": [
+          "documentType",
+          "documentNumber"
+        ]
+      },
+      "OkResponseDto": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "number",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "ok"
         ]
       },
       "SetTransactionPinDto": {
@@ -1258,18 +1453,20 @@
           "pin"
         ]
       },
-      "OkResponseDto": {
+      "SetStrictnessLevelDto": {
         "type": "object",
         "properties": {
-          "ok": {
-            "type": "number",
+          "level": {
+            "type": "string",
             "enum": [
-              true
+              "beginner",
+              "intermediate",
+              "hardcore"
             ]
           }
         },
         "required": [
-          "ok"
+          "level"
         ]
       },
       "HistoryEntryResponseDto": {
@@ -1283,7 +1480,8 @@
             "enum": [
               "deposit",
               "allocation",
-              "payment"
+              "payment",
+              "pocket_transfer"
             ]
           },
           "amountKobo": {
@@ -1308,6 +1506,18 @@
           "recipientAccountName": {
             "type": "string",
             "description": "Only set for type 'payment'."
+          },
+          "fromPurposeName": {
+            "type": "string",
+            "description": "Only set for type 'pocket_transfer'."
+          },
+          "toPurposeName": {
+            "type": "string",
+            "description": "Only set for type 'pocket_transfer'."
+          },
+          "feeKobo": {
+            "type": "string",
+            "description": "Only set for type 'pocket_transfer' — kept by Enough."
           }
         },
         "required": [
@@ -1359,6 +1569,26 @@
         },
         "required": [
           "description"
+        ]
+      },
+      "SetIncomeDto": {
+        "type": "object",
+        "properties": {
+          "paydayDayOfMonth": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 31,
+            "description": "Day of the month you get paid. A day past a given month's length (e.g. 31 in February) clamps to that month's last day."
+          },
+          "incomeKobo": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Expected income per pay period, in kobo."
+          }
+        },
+        "required": [
+          "paydayDayOfMonth",
+          "incomeKobo"
         ]
       },
       "PurposeViewResponseDto": {
@@ -1456,6 +1686,60 @@
         "required": [
           "purpose",
           "availableBalanceKobo"
+        ]
+      },
+      "TransferBetweenPurposesDto": {
+        "type": "object",
+        "properties": {
+          "fromPurposeId": {
+            "type": "string"
+          },
+          "toPurposeId": {
+            "type": "string"
+          },
+          "amountKobo": {
+            "type": "number",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "fromPurposeId",
+          "toPurposeId",
+          "amountKobo"
+        ]
+      },
+      "PocketTransferResultResponseDto": {
+        "type": "object",
+        "properties": {
+          "fromPurpose": {
+            "$ref": "#/components/schemas/PurposeViewResponseDto"
+          },
+          "toPurpose": {
+            "$ref": "#/components/schemas/PurposeViewResponseDto"
+          },
+          "amountKobo": {
+            "type": "string"
+          },
+          "feeKobo": {
+            "type": "string",
+            "description": "Kept by Enough."
+          },
+          "netKobo": {
+            "type": "string",
+            "description": "amountKobo minus feeKobo — what actually landed in toPurpose."
+          },
+          "availableAt": {
+            "type": "string",
+            "description": "ISO timestamp — now for beginner; otherwise when the delay lifts."
+          }
+        },
+        "required": [
+          "fromPurpose",
+          "toPurpose",
+          "amountKobo",
+          "feeKobo",
+          "netKobo",
+          "availableAt"
         ]
       },
       "TrancheViewResponseDto": {

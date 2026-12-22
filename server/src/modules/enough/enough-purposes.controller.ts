@@ -6,12 +6,14 @@ import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
 import { EnoughPurposesService } from './enough-purposes.service';
 import { CreatePurposeDto } from './dto/create-purpose.dto';
 import { AllocatePurposeDto } from './dto/allocate-purpose.dto';
+import { TransferBetweenPurposesDto } from './dto/transfer-between-purposes.dto';
 import { ExtendScheduleDto } from './dto/extend-schedule.dto';
 import { UnlockTrancheDto } from './dto/unlock-tranche.dto';
 import { PurposeViewResponseDto } from './dto/purpose-view.response.dto';
 import { TrancheViewResponseDto } from './dto/tranche-view.response.dto';
 import { TranchePageResponseDto } from './dto/tranche-page.response.dto';
 import { AllocateResultResponseDto } from './dto/allocate-result.response.dto';
+import { PocketTransferResultResponseDto } from './dto/pocket-transfer-result.response.dto';
 
 /** PLAN.md "Enough: landing spot + purposes" / "Enough: scheduled tranches" — see EnoughPurposesService's doc comment. */
 @ApiTags('Enough - Purposes')
@@ -38,6 +40,19 @@ export class EnoughPurposesController {
   @Post(':id/allocate')
   allocate(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string, @Body() dto: AllocatePurposeDto): Promise<AllocateResultResponseDto> {
     return this.purposes.allocate(user.userId, id, BigInt(dto.amountKobo), dto.schedule);
+  }
+
+  /**
+   * "Pocket transfers" — moving money between two of the user's own
+   * purposes mid-month, at a fee/delay set by the account's strictness
+   * level. See EnoughPurposesService.transferBetweenPurposes's doc
+   * comment.
+   */
+  @ApiCreatedResponse({ type: PocketTransferResultResponseDto })
+  @UseGuards(JwtAuthGuard)
+  @Post('transfer')
+  transfer(@CurrentUser() user: AuthenticatedUser, @Body() dto: TransferBetweenPurposesDto): Promise<PocketTransferResultResponseDto> {
+    return this.purposes.transferBetweenPurposes(user.userId, dto.fromPurposeId, dto.toPurposeId, BigInt(dto.amountKobo));
   }
 
   @ApiOkResponse({ type: TranchePageResponseDto })

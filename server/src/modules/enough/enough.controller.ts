@@ -6,10 +6,14 @@ import { CurrentUser } from '../../common/auth/current-user.decorator';
 import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
 import { EnoughAccountsService } from './enough-accounts.service';
 import { SubmitIdentityDto } from './dto/submit-identity.dto';
+import { AddIdentityDocumentDto } from './dto/add-identity-document.dto';
 import { SetTransactionPinDto } from './dto/set-transaction-pin.dto';
+import { SetStrictnessLevelDto } from './dto/set-strictness-level.dto';
 import { UpdateDescriptionDto } from './dto/update-description.dto';
+import { SetIncomeDto } from './dto/set-income.dto';
 import { MigrateToTransactPayByEmailDto } from './dto/migrate-to-transactpay-by-email.dto';
 import { ReconcileTransactPayDepositDto } from './dto/reconcile-transactpay-deposit.dto';
+import { TestCreditDto } from './dto/test-credit.dto';
 import { EnoughAccountViewResponseDto } from './dto/enough-account-view.response.dto';
 import { HistoryPageResponseDto } from './dto/history-page.response.dto';
 import { OkResponseDto } from './dto/ok.response.dto';
@@ -38,12 +42,38 @@ export class EnoughController {
     return this.accounts.getAccountView(user.userId);
   }
 
+  /**
+   * The Tier-2 upgrade path — a typed ID number, not a document upload;
+   * callable any time after the account already exists (not part of
+   * signup). See AddIdentityDocumentDto's doc comment.
+   */
+  @ApiOkResponse({ type: OkResponseDto })
+  @UseGuards(JwtAuthGuard)
+  @Post('identity-document')
+  async addIdentityDocument(@CurrentUser() user: AuthenticatedUser, @Body() dto: AddIdentityDocumentDto): Promise<OkResponseDto> {
+    await this.accounts.addIdentityDocument(user.userId, dto);
+    return { ok: true };
+  }
+
   @ApiOkResponse({ type: OkResponseDto })
   @UseGuards(JwtAuthGuard)
   @Patch('pin')
   async setPin(@CurrentUser() user: AuthenticatedUser, @Body() dto: SetTransactionPinDto): Promise<OkResponseDto> {
     await this.accounts.setTransactionPin(user.userId, dto.pin, dto.currentPin);
     return { ok: true };
+  }
+
+  /**
+   * "Financial discipline plans" — governs pocket-transfer fees/delays
+   * (EnoughPurposesController.transfer). See
+   * EnoughAccountsService.setStrictnessLevel's doc comment for the lock
+   * rule a ConflictException here is reporting.
+   */
+  @ApiOkResponse({ type: EnoughAccountViewResponseDto })
+  @UseGuards(JwtAuthGuard)
+  @Patch('strictness')
+  setStrictness(@CurrentUser() user: AuthenticatedUser, @Body() dto: SetStrictnessLevelDto): Promise<EnoughAccountViewResponseDto> {
+    return this.accounts.setStrictnessLevel(user.userId, dto.level);
   }
 
   @ApiOkResponse({ type: HistoryPageResponseDto })
@@ -59,6 +89,30 @@ export class EnoughController {
   async updateDescription(@CurrentUser() user: AuthenticatedUser, @Body() dto: UpdateDescriptionDto): Promise<OkResponseDto> {
     await this.accounts.updateDescription(user.userId, dto.description);
     return { ok: true };
+  }
+
+  /**
+   * Structured payday + income — see EnoughAccountsService.setIncome's doc
+   * comment on why this is separate from the free-text description above.
+   */
+  @ApiOkResponse({ type: EnoughAccountViewResponseDto })
+  @UseGuards(JwtAuthGuard)
+  @Patch('income')
+  setIncome(@CurrentUser() user: AuthenticatedUser, @Body() dto: SetIncomeDto): Promise<EnoughAccountViewResponseDto> {
+    return this.accounts.setIncome(user.userId, dto.paydayDayOfMonth, BigInt(dto.incomeKobo));
+  }
+
+  /**
+   * TEST-ONLY — see EnoughAccountsService.testCredit's doc comment. Excluded
+   * from the public OpenAPI docs on top of the env-flag gate the service
+   * itself enforces; 404s (same as an unknown route) whenever
+   * ENOUGH_TEST_CREDIT_ENABLED isn't exactly 'true'.
+   */
+  @ApiExcludeEndpoint()
+  @UseGuards(JwtAuthGuard)
+  @Post('test-credit')
+  testCredit(@CurrentUser() user: AuthenticatedUser, @Body() dto: TestCreditDto): Promise<EnoughAccountViewResponseDto> {
+    return this.accounts.testCredit(user.userId, BigInt(dto.amountKobo), dto.purposeId);
   }
 
   /**

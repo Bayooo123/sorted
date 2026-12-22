@@ -4,8 +4,8 @@ export class HistoryEntryResponseDto {
   @ApiProperty()
   id!: string;
 
-  @ApiProperty({ enum: ['deposit', 'allocation', 'payment'] })
-  type!: 'deposit' | 'allocation' | 'payment';
+  @ApiProperty({ enum: ['deposit', 'allocation', 'payment', 'pocket_transfer'] })
+  type!: 'deposit' | 'allocation' | 'payment' | 'pocket_transfer';
 
   @ApiProperty()
   amountKobo!: string;
@@ -21,4 +21,13 @@ export class HistoryEntryResponseDto {
 
   @ApiProperty({ required: false, description: "Only set for type 'payment'." })
   recipientAccountName?: string;
+
+  @ApiProperty({ required: false, description: "Only set for type 'pocket_transfer'." })
+  fromPurposeName?: string;
+
+  @ApiProperty({ required: false, description: "Only set for type 'pocket_transfer'." })
+  toPurposeName?: string;
+
+  @ApiProperty({ required: false, description: "Only set for type 'pocket_transfer' — kept by Enough." })
+  feeKobo?: string;
 }

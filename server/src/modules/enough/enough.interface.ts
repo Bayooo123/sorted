@@ -9,6 +9,9 @@ import { KycDocumentTypeValue } from '../identity/kyc-document-type';
 /** Mirrors Bachs' own capability.status values exactly — see /connect/capabilities. */
 export type EnoughCapabilityStatus = 'unrequested' | 'restricted' | 'pending' | 'active' | 'unsupported';
 
+/** See the Prisma enum's own doc comment — governs transferBetweenPurposes' fee/delay. */
+export type EnoughStrictnessLevel = 'beginner' | 'intermediate' | 'hardcore';
+
 export interface EnoughAccountView {
   status: EnoughCapabilityStatus;
   /** Human-readable reason when not active (Bachs' status_details[].message) — null once active. */
@@ -24,6 +27,15 @@ export interface EnoughAccountView {
   hasTransactionPin: boolean;
   /** Free-text "describe yourself" — input to EnoughPlanService.generatePlan. Null until saved. */
   description: string | null;
+  strictnessLevel: EnoughStrictnessLevel;
+  /** Null when not locked (always true for beginner) — otherwise the level can't change again until this date. */
+  strictnessLockedUntil: string | null;
+  /** Day of the month (1-31) the user gets paid — null until set. */
+  paydayDayOfMonth: number | null;
+  /** Expected income per pay period, in kobo — null until set. */
+  incomeKobo: string | null;
+  /** Derived from paydayDayOfMonth relative to now — null whenever that is. See EnoughAccountsService.nextPaydayFrom. */
+  nextPaydayAt: string | null;
 }
 
 /**
@@ -72,10 +84,10 @@ export interface PlanPurpose {
   targetPercent: number;
 }
 
-/** PLAN.md "Enough: History tab" — a single chronological feed over EnoughDepositEvent + EnoughAllocationEvent. */
+/** PLAN.md "Enough: History tab" — a single chronological feed over EnoughDepositEvent + EnoughAllocationEvent + EnoughPaymentEvent + EnoughPocketTransferEvent. */
 export interface HistoryEntry {
   id: string;
-  type: 'deposit' | 'allocation' | 'payment';
+  type: 'deposit' | 'allocation' | 'payment' | 'pocket_transfer';
   amountKobo: string;
   occurredAt: string;
   /** Only set for type 'allocation' — which purpose the money was pushed into. */
@@ -83,6 +95,22 @@ export interface HistoryEntry {
   /** Only set for type 'payment'. */
   paymentStatus?: 'processing' | 'completed' | 'failed';
   recipientAccountName?: string;
+  /** Only set for type 'pocket_transfer'. */
+  fromPurposeName?: string;
+  toPurposeName?: string;
+  /** Only set for type 'pocket_transfer' — kept by Enough, already excluded from amountKobo's twin netKobo (not shown separately; amountKobo IS what left fromPurpose). */
+  feeKobo?: string;
+}
+
+/** EnoughPurposesService.transferBetweenPurposes' result — both purposes' new state plus the fee breakdown Screens 48/49 show before and after the move. */
+export interface PocketTransferResult {
+  fromPurpose: PurposeView;
+  toPurpose: PurposeView;
+  amountKobo: string;
+  feeKobo: string;
+  netKobo: string;
+  /** ISO timestamp — now, for beginner; otherwise when the delay (intermediate/hardcore) lifts. */
+  availableAt: string;
 }
 
 /** A named bucket money's been pushed into from the landing spot. See EnoughPurposesService. */
@@ -115,17 +143,15 @@ export interface SubmitIdentityInput {
   lastName: string;
   /** 11-digit Nigerian Bank Verification Number. */
   bvn: string;
-  /**
-   * The ID-document upload step the design shows (ID card/Passport/NIN
-   * slip) — optional, and never reaches a provider: TransactPay's own
-   * createAccount call has no slot for it (see
-   * TransactPayConnectAccountProvider's doc comment), so when sent it's
-   * filed as a KycRequest(purpose: enough_identity) for manual review
-   * instead, the same table/admin queue professionals' verification uses.
-   */
-  documentBase64?: string;
-  documentType?: KycDocumentTypeValue;
-  documentNote?: string;
+  /** ISO 8601 date (YYYY-MM-DD) — see SubmitIdentityDto's doc comment for why this exists. */
+  dateOfBirth: string;
+}
+
+/** See AddIdentityDocumentDto's doc comment — the deferred, number-not-upload Tier-2 path. */
+export interface AddIdentityDocumentInput {
+  documentType: KycDocumentTypeValue;
+  documentNumber: string;
+  note?: string;
 }
 
 /**
