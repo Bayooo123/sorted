@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
-import { ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { AuthenticatedUser, JwtAuthGuard } from '../../common/auth/jwt-auth.guard';
 import { CurrentUser } from '../../common/auth/current-user.decorator';
 import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
@@ -22,6 +22,7 @@ export class EnoughPurposesController {
   constructor(private readonly purposes: EnoughPurposesService) {}
 
   @ApiOkResponse({ type: PurposeViewResponseDto, isArray: true })
+  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Get()
   list(@CurrentUser() user: AuthenticatedUser): Promise<PurposeViewResponseDto[]> {
@@ -29,6 +30,7 @@ export class EnoughPurposesController {
   }
 
   @ApiCreatedResponse({ type: PurposeViewResponseDto })
+  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Post()
   create(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreatePurposeDto): Promise<PurposeViewResponseDto> {
@@ -36,6 +38,7 @@ export class EnoughPurposesController {
   }
 
   @ApiCreatedResponse({ type: AllocateResultResponseDto })
+  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Post(':id/allocate')
   allocate(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string, @Body() dto: AllocatePurposeDto): Promise<AllocateResultResponseDto> {
@@ -49,6 +52,7 @@ export class EnoughPurposesController {
    * comment.
    */
   @ApiCreatedResponse({ type: PocketTransferResultResponseDto })
+  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Post('transfer')
   transfer(@CurrentUser() user: AuthenticatedUser, @Body() dto: TransferBetweenPurposesDto): Promise<PocketTransferResultResponseDto> {
@@ -56,6 +60,7 @@ export class EnoughPurposesController {
   }
 
   @ApiOkResponse({ type: TranchePageResponseDto })
+  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Get(':id/tranches')
   listTranches(
@@ -67,6 +72,7 @@ export class EnoughPurposesController {
   }
 
   @ApiOkResponse({ type: TrancheViewResponseDto, isArray: true })
+  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Patch(':id/tranches/schedule')
   extendSchedule(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string, @Body() dto: ExtendScheduleDto): Promise<TrancheViewResponseDto[]> {
@@ -74,6 +80,7 @@ export class EnoughPurposesController {
   }
 
   @ApiCreatedResponse({ type: TrancheViewResponseDto, isArray: true })
+  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Post(':id/tranches/:trancheId/unlock')
   unlockTranche(

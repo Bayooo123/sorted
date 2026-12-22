@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
-import { ApiCreatedResponse, ApiExcludeEndpoint, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiCreatedResponse, ApiExcludeEndpoint, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { AuthenticatedUser, JwtAuthGuard } from '../../common/auth/jwt-auth.guard';
 import { AdminGuard } from '../../common/auth/admin.guard';
 import { CurrentUser } from '../../common/auth/current-user.decorator';
@@ -18,6 +18,7 @@ export class EnoughPaymentsController {
   constructor(private readonly payments: EnoughPaymentsService) {}
 
   @ApiOkResponse({ type: BankOptionResponseDto, isArray: true })
+  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Get('banks')
   listBanks(): Promise<BankOptionResponseDto[]> {
@@ -25,6 +26,7 @@ export class EnoughPaymentsController {
   }
 
   @ApiCreatedResponse({ type: ResolvedAccountResponseDto })
+  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Post('resolve')
   resolve(@CurrentUser() user: AuthenticatedUser, @Body() dto: ResolveAccountDto): Promise<ResolvedAccountResponseDto> {
@@ -32,6 +34,7 @@ export class EnoughPaymentsController {
   }
 
   @ApiOkResponse({ type: PaymentEventViewResponseDto, isArray: true })
+  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Get()
   list(@CurrentUser() user: AuthenticatedUser): Promise<PaymentEventViewResponseDto[]> {
@@ -39,6 +42,7 @@ export class EnoughPaymentsController {
   }
 
   @ApiCreatedResponse({ type: PaymentEventViewResponseDto })
+  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Post()
   initiate(@CurrentUser() user: AuthenticatedUser, @Body() dto: InitiatePaymentDto): Promise<PaymentEventViewResponseDto> {
