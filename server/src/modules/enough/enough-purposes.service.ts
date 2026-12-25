@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException, 
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../../prisma/prisma.service';
 import { Paginated, paginate } from '../../common/pagination';
-import { EnoughStrictnessLevel, PocketTransferResult, PurposeSchedule, PurposeView, TrancheView } from './enough.interface';
+import { EnoughStrictnessLevel, LockBreakResult, PocketTransferResult, PurposeSchedule, PurposeView, TrancheView } from './enough.interface';
 
 /**
  * "Financial discipline plans" — the fee and release delay a pocket
@@ -57,25 +57,50 @@ export class EnoughPurposesService {
     return purpose;
   }
 
+  /**
+   * A term-locked purpose (lockedUntil in the future) reports its WHOLE
+   * balance as locked — tranches are moot underneath a term lock, since
+   * nothing in the purpose is spendable/transferable either way. Only
+   * purposes NOT currently term-locked fall back to the tranche sum.
+   */
   private async lockedKoboByPurpose(purposeIds: string[]): Promise<Record<string, bigint>> {
     if (!purposeIds.length) return {};
-    const rows = await this.prisma.enoughPurposeTranche.groupBy({
-      by: ['purposeId'],
-      where: { purposeId: { in: purposeIds }, releaseAt: { gt: new Date() }, releasedEarlyAt: null },
-      _sum: { amountKobo: true },
+    const now = new Date();
+    const purposes = await this.prisma.enoughPurpose.findMany({
+      where: { id: { in: purposeIds } },
+      select: { id: true, balanceKobo: true, lockedUntil: true },
     });
+
     const result: Record<string, bigint> = {};
-    for (const row of rows) result[row.purposeId] = row._sum.amountKobo ?? BigInt(0);
+    const trancheEligible: string[] = [];
+    for (const p of purposes) {
+      if (p.lockedUntil && p.lockedUntil > now) result[p.id] = p.balanceKobo;
+      else trancheEligible.push(p.id);
+    }
+
+    if (trancheEligible.length) {
+      const rows = await this.prisma.enoughPurposeTranche.groupBy({
+        by: ['purposeId'],
+        where: { purposeId: { in: trancheEligible }, releaseAt: { gt: now }, releasedEarlyAt: null },
+        _sum: { amountKobo: true },
+      });
+      for (const row of rows) result[row.purposeId] = row._sum.amountKobo ?? BigInt(0);
+    }
     return result;
   }
 
-  private toView(purpose: { id: string; name: string; balanceKobo: bigint; targetPercent: number | null }, lockedKobo: bigint): PurposeView {
+  private toView(
+    purpose: { id: string; name: string; balanceKobo: bigint; targetPercent: number | null; lockedUntil?: Date | null; lockTermMonths?: number | null },
+    lockedKobo: bigint,
+  ): PurposeView {
     return {
       id: purpose.id,
       name: purpose.name,
       balanceKobo: purpose.balanceKobo.toString(),
       targetPercent: purpose.targetPercent,
       lockedKobo: lockedKobo.toString(),
+      lockedUntil: purpose.lockedUntil?.toISOString() ?? null,
+      lockTermMonths: purpose.lockTermMonths ?? null,
     };
   }
 
@@ -323,5 +348,100 @@ export class EnoughPurposesService {
       data: { releasedEarlyAt: new Date() },
     });
     return this.fetchTrancheViews(purposeId);
+  }
+
+  /** 3% — see EnoughPurposesService.breakLock's doc comment. */
+  private static readonly BREAKAGE_FEE_PERCENT = 3;
+
+  /**
+   * Commits a pocket's ENTIRE balance for termMonths (6 or 12) — any
+   * pocket, not just Housing, which is just the obvious first use case
+   * (a rent/housing deposit someone wants to commit not to touch). While
+   * locked, lockedKoboByPurpose reports the whole balance as locked, so
+   * neither transferBetweenPurposes nor a purpose-sourced payment can
+   * move any of it — only breakLock can, early, at a cost.
+   */
+  async lockPurpose(userId: string, purposeId: string, termMonths: 6 | 12): Promise<PurposeView> {
+    const account = await this.requireAccount(userId);
+    const purpose = await this.requirePurpose(account.id, purposeId);
+
+    const now = new Date();
+    if (purpose.lockedUntil && purpose.lockedUntil > now) {
+      throw new ConflictException(`${purpose.name} is already locked until ${purpose.lockedUntil.toISOString().slice(0, 10)}.`);
+    }
+
+    const lockedUntil = new Date(now);
+    lockedUntil.setMonth(lockedUntil.getMonth() + termMonths);
+    const updated = await this.prisma.enoughPurpose.update({
+      where: { id: purpose.id },
+      data: { lockedUntil, lockTermMonths: termMonths },
+    });
+    const locked = await this.lockedKoboByPurpose([purpose.id]);
+    return this.toView(updated, locked[purpose.id] ?? BigInt(0));
+  }
+
+  /**
+   * Breaks part or all of a term lock early — PIN-gated, same as
+   * unlockTrancheEarly. Unlike a pocket transfer, the net amount is
+   * credited straight to the landing spot, ALWAYS immediately (never
+   * delayed by EnoughStrictnessLevel — that delay only governs ordinary
+   * pocket-to-pocket transfers, not an early exit from a commitment).
+   * A partial break leaves the remainder locked under the original term;
+   * breaking it down to zero clears the lock, since there's nothing left
+   * for it to hold.
+   */
+  async breakLock(userId: string, purposeId: string, amountKobo: bigint, pin: string): Promise<LockBreakResult> {
+    const account = await this.requireAccount(userId);
+    const purpose = await this.requirePurpose(account.id, purposeId);
+
+    if (!purpose.lockedUntil || purpose.lockedUntil <= new Date()) {
+      throw new BadRequestException(`${purpose.name} is not locked.`);
+    }
+    if (!account.transactionPinHash) {
+      throw new BadRequestException('Set a transaction PIN first (Profile tab) before breaking a lock.');
+    }
+    const matches = await bcrypt.compare(pin, account.transactionPinHash);
+    if (!matches) throw new UnauthorizedException('Incorrect PIN.');
+
+    if (amountKobo <= BigInt(0) || amountKobo > purpose.balanceKobo) {
+      throw new BadRequestException(`Enter an amount up to ${purpose.name}'s balance.`);
+    }
+
+    const feeKobo = (amountKobo * BigInt(EnoughPurposesService.BREAKAGE_FEE_PERCENT)) / BigInt(100);
+    const netKobo = amountKobo - feeKobo;
+    const remaining = purpose.balanceKobo - amountKobo;
+
+    await this.prisma.$transaction(async (tx) => {
+      const debited = await tx.enoughPurpose.updateMany({
+        where: { id: purposeId, balanceKobo: { gte: amountKobo } },
+        data: { balanceKobo: { decrement: amountKobo }, ...(remaining <= BigInt(0) ? { lockedUntil: null, lockTermMonths: null } : {}) },
+      });
+      if (debited.count === 0) {
+        throw new BadRequestException(`Not enough in ${purpose.name} to break that much out.`);
+      }
+
+      await tx.enoughAccount.update({
+        where: { id: account.id },
+        data: { availableBalanceKobo: { increment: netKobo } },
+      });
+
+      await tx.enoughPurposeLockBreakEvent.create({
+        data: { enoughAccountId: account.id, purposeId, amountKobo, feeKobo, netKobo },
+      });
+    });
+
+    const [refreshedPurpose, refreshedAccount] = await Promise.all([
+      this.prisma.enoughPurpose.findUniqueOrThrow({ where: { id: purposeId } }),
+      this.prisma.enoughAccount.findUniqueOrThrow({ where: { id: account.id } }),
+    ]);
+    const locked = await this.lockedKoboByPurpose([purposeId]);
+
+    return {
+      purpose: this.toView(refreshedPurpose, locked[purposeId] ?? BigInt(0)),
+      availableBalanceKobo: refreshedAccount.availableBalanceKobo.toString(),
+      amountKobo: amountKobo.toString(),
+      feeKobo: feeKobo.toString(),
+      netKobo: netKobo.toString(),
+    };
   }
 }

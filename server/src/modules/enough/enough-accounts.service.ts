@@ -331,11 +331,12 @@ export class EnoughAccountsService {
     const account = await this.prisma.enoughAccount.findUnique({ where: { userId } });
     if (!account) return paginate([], page, limit);
 
-    const [deposits, allocations, payments, pocketTransfers] = await Promise.all([
+    const [deposits, allocations, payments, pocketTransfers, lockBreaks] = await Promise.all([
       this.prisma.enoughDepositEvent.findMany({ where: { enoughAccountId: account.id } }),
       this.prisma.enoughAllocationEvent.findMany({ where: { enoughAccountId: account.id }, include: { purpose: true } }),
       this.prisma.enoughPaymentEvent.findMany({ where: { enoughAccountId: account.id } }),
       this.prisma.enoughPocketTransferEvent.findMany({ where: { enoughAccountId: account.id }, include: { fromPurpose: true, toPurpose: true } }),
+      this.prisma.enoughPurposeLockBreakEvent.findMany({ where: { enoughAccountId: account.id }, include: { purpose: true } }),
     ]);
 
     const entries: HistoryEntry[] = [
@@ -368,6 +369,14 @@ export class EnoughAccountsService {
         occurredAt: p.createdAt.toISOString(),
         paymentStatus: p.status as 'processing' | 'completed' | 'failed',
         recipientAccountName: p.recipientAccountName,
+      })),
+      ...lockBreaks.map((b): HistoryEntry => ({
+        id: b.id,
+        type: 'lock_break',
+        amountKobo: b.amountKobo.toString(),
+        occurredAt: b.createdAt.toISOString(),
+        fromPurposeName: b.purpose.name,
+        feeKobo: b.feeKobo.toString(),
       })),
     ];
 

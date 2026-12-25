@@ -9,11 +9,14 @@ import { AllocatePurposeDto } from './dto/allocate-purpose.dto';
 import { TransferBetweenPurposesDto } from './dto/transfer-between-purposes.dto';
 import { ExtendScheduleDto } from './dto/extend-schedule.dto';
 import { UnlockTrancheDto } from './dto/unlock-tranche.dto';
+import { LockPurposeDto } from './dto/lock-purpose.dto';
+import { BreakPurposeLockDto } from './dto/break-purpose-lock.dto';
 import { PurposeViewResponseDto } from './dto/purpose-view.response.dto';
 import { TrancheViewResponseDto } from './dto/tranche-view.response.dto';
 import { TranchePageResponseDto } from './dto/tranche-page.response.dto';
 import { AllocateResultResponseDto } from './dto/allocate-result.response.dto';
 import { PocketTransferResultResponseDto } from './dto/pocket-transfer-result.response.dto';
+import { LockBreakResultResponseDto } from './dto/lock-break-result.response.dto';
 
 /** PLAN.md "Enough: landing spot + purposes" / "Enough: scheduled tranches" — see EnoughPurposesService's doc comment. */
 @ApiTags('Enough - Purposes')
@@ -90,5 +93,27 @@ export class EnoughPurposesController {
     @Body() dto: UnlockTrancheDto,
   ): Promise<TrancheViewResponseDto[]> {
     return this.purposes.unlockTrancheEarly(user.userId, id, trancheId, dto.pin);
+  }
+
+  /**
+   * "Term-locked pockets" — commit a pocket's whole balance for 6 or 12
+   * months (any pocket, Housing is just the obvious first use case). See
+   * EnoughPurposesService.lockPurpose's doc comment.
+   */
+  @ApiCreatedResponse({ type: PurposeViewResponseDto })
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @Post(':id/lock')
+  lock(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string, @Body() dto: LockPurposeDto): Promise<PurposeViewResponseDto> {
+    return this.purposes.lockPurpose(user.userId, id, dto.termMonths);
+  }
+
+  /** Early exit from a term lock — 3% fee, processed immediately. See EnoughPurposesService.breakLock's doc comment. */
+  @ApiCreatedResponse({ type: LockBreakResultResponseDto })
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @Post(':id/break-lock')
+  breakLock(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string, @Body() dto: BreakPurposeLockDto): Promise<LockBreakResultResponseDto> {
+    return this.purposes.breakLock(user.userId, id, BigInt(dto.amountKobo), dto.pin);
   }
 }
