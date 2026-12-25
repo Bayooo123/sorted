@@ -587,9 +587,9 @@ img{max-width:100%}
       <div class="card">
         <div class="card-head"><b>4 · Describe yourself</b><span class="badge new">New</span></div>
         <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
-          <div class="topbar"><div style="width:36px"></div><div class="dots"><i class="on"></i><i></i><i></i><i></i></div></div>
+          <div class="topbar"><div style="width:36px"></div><div class="dots"><i class="on"></i><i></i><i></i><i></i><i></i></div></div>
           <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-bottom:26px">
-            <p class="eyebrow">Step 1 of 4</p>
+            <p class="eyebrow">Step 1 of 5</p>
             <h2 class="scr-h1">Tell Enough about your life</h2>
             <p class="scr-sub">Work, salary, rent, people you support, your goals. In your own words, or by voice.</p>
             <div class="field-card" style="margin-top:18px;flex:1;display:flex;flex-direction:column">
@@ -611,9 +611,9 @@ img{max-width:100%}
             <div class="card">
         <div class="card-head"><b>4 · Describe yourself</b><span class="badge new">New</span></div>
         <div class="phone-shell" data-product-theme="dark"><div class="screen-viewport"><div class="screen-canvas">
-          <div class="topbar"><div style="width:36px"></div><div class="dots"><i class="on"></i><i></i><i></i><i></i></div></div>
+          <div class="topbar"><div style="width:36px"></div><div class="dots"><i class="on"></i><i></i><i></i><i></i><i></i></div></div>
           <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-bottom:26px">
-            <p class="eyebrow">Step 1 of 4</p>
+            <p class="eyebrow">Step 1 of 5</p>
             <h2 class="scr-h1">Tell Enough about your life</h2>
             <p class="scr-sub">Work, salary, rent, people you support, your goals. In your own words, or by voice.</p>
             <div class="field-card" style="margin-top:18px;flex:1;display:flex;flex-direction:column">
@@ -632,6 +632,58 @@ img{max-width:100%}
         <p class="card-caption">Pre-filled with Michael's own words so the screen reads as working product, not an empty form.</p>
       </div>
 
+<!-- SCREEN NEW-65 -->
+      <div class="card">
+        <div class="card-head"><b>65 &middot; Confirm your income</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="topbar">
+            <div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div>
+            <div class="dots"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
+          </div>
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-bottom:26px">
+            <p class="eyebrow">Step 2 of 5</p>
+            <h2 class="scr-h1">We read &#8358;350,000 a month, paid on the 25th</h2>
+            <p class="scr-sub">From what you just told us. Fix it below if that's not quite right &mdash; this is what your plan gets built around.</p>
+
+            <p class="section-label">Monthly income</p>
+            <div class="amount-display">&#8358;350,000</div>
+
+            <p class="section-label" style="margin-top:22px">Payday</p>
+            <div class="input-line"><label>Day of the month you're paid</label><div class="val">25th</div></div>
+            <p class="reassure">Falls on a weekend or a short month? Lands on the nearest real day instead.</p>
+
+            <div class="spacer"></div>
+            <button class="cta">Confirm &amp; continue</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">Screen 4's free text already mentions "&hellip;paid on the 25th" &mdash; this confirms what was parsed (editable) before calling POST /account/income, closing the gap between the onboarding description and the plan engine's actual income input. Sits right after Describe yourself, before Choose your level.</p>
+      </div>
+            <!-- dark variant -->
+            <div class="card">
+        <div class="card-head"><b>65 &middot; Confirm your income</b><span class="badge new">New</span></div>
+        <div class="phone-shell" data-product-theme="dark"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="topbar">
+            <div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div>
+            <div class="dots"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
+          </div>
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-bottom:26px">
+            <p class="eyebrow">Step 2 of 5</p>
+            <h2 class="scr-h1">We read &#8358;350,000 a month, paid on the 25th</h2>
+            <p class="scr-sub">From what you just told us. Fix it below if that's not quite right &mdash; this is what your plan gets built around.</p>
+
+            <p class="section-label">Monthly income</p>
+            <div class="amount-display">&#8358;350,000</div>
+
+            <p class="section-label" style="margin-top:22px">Payday</p>
+            <div class="input-line"><label>Day of the month you're paid</label><div class="val">25th</div></div>
+            <p class="reassure">Falls on a weekend or a short month? Lands on the nearest real day instead.</p>
+
+            <div class="spacer"></div>
+            <button class="cta">Confirm &amp; continue</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">Screen 4's free text already mentions "&hellip;paid on the 25th" &mdash; this confirms what was parsed (editable) before calling POST /account/income, closing the gap between the onboarding description and the plan engine's actual income input. Sits right after Describe yourself, before Choose your level.</p>
+      </div>
 
 <!-- SCREEN 2 -->
       <div class="card">
@@ -639,10 +691,10 @@ img{max-width:100%}
         <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
           <div class="topbar">
             <div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div>
-            <div class="dots"><i class="on"></i><i class="on"></i><i></i><i></i></div>
+            <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>
           </div>
           <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-bottom:26px">
-            <p class="eyebrow">Step 2 of 4</p>
+            <p class="eyebrow">Step 3 of 5</p>
             <h2 class="scr-h1">How strict do you want to be?</h2>
             <p class="scr-sub">Set your limits now, while you're calm. Tighten anytime &mdash; loosening takes a full cycle.</p>
 
@@ -671,10 +723,10 @@ img{max-width:100%}
         <div class="phone-shell" data-product-theme="dark"><div class="screen-viewport"><div class="screen-canvas">
           <div class="topbar">
             <div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div>
-            <div class="dots"><i class="on"></i><i class="on"></i><i></i><i></i></div>
+            <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>
           </div>
           <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-bottom:26px">
-            <p class="eyebrow">Step 2 of 4</p>
+            <p class="eyebrow">Step 3 of 5</p>
             <h2 class="scr-h1">How strict do you want to be?</h2>
             <p class="scr-sub">Set your limits now, while you're calm. Tighten anytime &mdash; loosening takes a full cycle.</p>
 
@@ -1022,6 +1074,134 @@ img{max-width:100%}
           </div>
         </div></div></div>
         <p class="card-caption">Purpose balance shown up front, so it's clear this debits Food specifically, not the whole account.</p>
+      </div>
+
+<!-- SCREEN NEW-66 -->
+      <div class="card">
+        <div class="card-head"><b>66 &middot; Lock a pocket</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="topbar"><div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div><b style="font-family:var(--display);font-size:15px">Lock a pocket</b><div style="width:36px"></div></div>
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-bottom:26px">
+            <div class="kv-row" style="margin-top:4px"><span style="font-size:13px;color:var(--muted)">Housing</span><b>&#8358;112,500 available</b></div>
+            <p class="scr-sub" style="margin-top:14px">Locking commits this pocket's whole balance for the term you pick. Breaking it early costs a 3% fee on whatever you take out, paid out immediately.</p>
+
+            <p class="section-label" style="margin-top:22px">Lock term</p>
+            <div class="chip-row">
+              <span class="chip picked">6 months</span>
+              <span class="chip">1 year</span>
+            </div>
+
+            <div class="receipt" style="margin-top:20px">
+              <div class="receipt-row"><span>Locking</span><span>&#8358;112,500</span></div>
+              <div class="receipt-row"><span>Unlocks</span><span>25 Jun 2027</span></div>
+              <div class="receipt-row"><span>Early break fee</span><span>3% of amount taken</span></div>
+            </div>
+
+            <div class="spacer"></div>
+            <button class="cta">Lock this pocket</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">Reached from any pocket's detail screen, not just Housing &mdash; locking commits the whole balance. Breaking it early (Screen 67) costs 3%, landing in Available balance right away.</p>
+      </div>
+            <!-- dark variant -->
+            <div class="card">
+        <div class="card-head"><b>66 &middot; Lock a pocket</b><span class="badge new">New</span></div>
+        <div class="phone-shell" data-product-theme="dark"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="topbar"><div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div><b style="font-family:var(--display);font-size:15px">Lock a pocket</b><div style="width:36px"></div></div>
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-bottom:26px">
+            <div class="kv-row" style="margin-top:4px"><span style="font-size:13px;color:var(--muted)">Housing</span><b>&#8358;112,500 available</b></div>
+            <p class="scr-sub" style="margin-top:14px">Locking commits this pocket's whole balance for the term you pick. Breaking it early costs a 3% fee on whatever you take out, paid out immediately.</p>
+
+            <p class="section-label" style="margin-top:22px">Lock term</p>
+            <div class="chip-row">
+              <span class="chip picked">6 months</span>
+              <span class="chip">1 year</span>
+            </div>
+
+            <div class="receipt" style="margin-top:20px">
+              <div class="receipt-row"><span>Locking</span><span>&#8358;112,500</span></div>
+              <div class="receipt-row"><span>Unlocks</span><span>25 Jun 2027</span></div>
+              <div class="receipt-row"><span>Early break fee</span><span>3% of amount taken</span></div>
+            </div>
+
+            <div class="spacer"></div>
+            <button class="cta">Lock this pocket</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">Reached from any pocket's detail screen, not just Housing &mdash; locking commits the whole balance. Breaking it early (Screen 67) costs 3%, landing in Available balance right away.</p>
+      </div>
+
+<!-- SCREEN NEW-67 -->
+      <div class="card">
+        <div class="card-head"><b>67 &middot; Break a lock early</b><span class="badge new">New</span></div>
+        <div class="phone-shell"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="topbar"><div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div><b style="font-family:var(--display);font-size:15px">Break a lock early</b><div style="width:36px"></div></div>
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-bottom:26px">
+            <div class="kv-row" style="margin-top:4px"><span style="font-size:12.5px;color:var(--muted)">Housing &mdash; locked until 25 Jun 2027</span></div>
+
+            <p class="section-label" style="margin-top:14px">Amount to take out</p>
+            <div class="amount-display">&#8358;40,000</div>
+            <div class="chip-row">
+              <span class="chip">25%</span>
+              <span class="chip">50%</span>
+              <span class="chip">All</span>
+            </div>
+
+            <div class="warn-card" style="margin-top:18px">
+              <div class="w-icon">!</div>
+              <h3>A 3% breakage fee applies</h3>
+              <p>Breaking a lock early costs 3% of whatever you take out. The rest stays locked under the original term.</p>
+            </div>
+
+            <div class="receipt" style="margin-top:14px">
+              <div class="receipt-row"><span>Amount requested</span><span>&#8358;40,000</span></div>
+              <div class="receipt-row"><span>Breakage fee (3%)</span><span>&minus;&#8358;1,200</span></div>
+              <div class="receipt-div"></div>
+              <div class="receipt-row"><span>You receive</span><span>&#8358;38,800</span></div>
+            </div>
+
+            <div class="spacer"></div>
+            <button class="cta">Break lock &amp; confirm PIN</button>
+            <button class="cta-outline" style="margin-top:10px">Cancel</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">PIN confirmation (Screen 25's pad) follows Break lock, same as any other money-movement action. Lands in Available balance immediately &mdash; no strictness-level hold, unlike an ordinary pocket transfer.</p>
+      </div>
+            <!-- dark variant -->
+            <div class="card">
+        <div class="card-head"><b>67 &middot; Break a lock early</b><span class="badge new">New</span></div>
+        <div class="phone-shell" data-product-theme="dark"><div class="screen-viewport"><div class="screen-canvas">
+          <div class="topbar"><div class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div><b style="font-family:var(--display);font-size:15px">Break a lock early</b><div style="width:36px"></div></div>
+          <div class="scr-pad" style="display:flex;flex-direction:column;flex:1;padding-bottom:26px">
+            <div class="kv-row" style="margin-top:4px"><span style="font-size:12.5px;color:var(--muted)">Housing &mdash; locked until 25 Jun 2027</span></div>
+
+            <p class="section-label" style="margin-top:14px">Amount to take out</p>
+            <div class="amount-display">&#8358;40,000</div>
+            <div class="chip-row">
+              <span class="chip">25%</span>
+              <span class="chip">50%</span>
+              <span class="chip">All</span>
+            </div>
+
+            <div class="warn-card" style="margin-top:18px">
+              <div class="w-icon">!</div>
+              <h3>A 3% breakage fee applies</h3>
+              <p>Breaking a lock early costs 3% of whatever you take out. The rest stays locked under the original term.</p>
+            </div>
+
+            <div class="receipt" style="margin-top:14px">
+              <div class="receipt-row"><span>Amount requested</span><span>&#8358;40,000</span></div>
+              <div class="receipt-row"><span>Breakage fee (3%)</span><span>&minus;&#8358;1,200</span></div>
+              <div class="receipt-div"></div>
+              <div class="receipt-row"><span>You receive</span><span>&#8358;38,800</span></div>
+            </div>
+
+            <div class="spacer"></div>
+            <button class="cta">Break lock &amp; confirm PIN</button>
+            <button class="cta-outline" style="margin-top:10px">Cancel</button>
+          </div>
+        </div></div></div>
+        <p class="card-caption">PIN confirmation (Screen 25's pad) follows Break lock, same as any other money-movement action. Lands in Available balance immediately &mdash; no strictness-level hold, unlike an ordinary pocket transfer.</p>
       </div>
 
     </div>
