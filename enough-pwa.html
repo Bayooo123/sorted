@@ -1009,18 +1009,62 @@ textarea.input{height:auto;min-height:160px;padding:14px 16px;line-height:1.5;re
     var p = (S.purposes || []).filter(function (x) { return x.id === id; })[0];
     if (!p) return go('home', null, true);
     var idx = ordered().indexOf(p);
+    var termLocked = p.lockedUntil && new Date(p.lockedUntil) > new Date();
     screen(topbar(p.name, 'home') +
       '<div class="card" style="text-align:center;padding:24px 18px"><p class="eyebrow">Ready to use</p><p class="money" style="font-size:44px;margin-top:4px">' + naira(spendable(p)) + '</p>' +
-      (kobo(p.lockedKobo) ? '<p class="muted lock" style="justify-content:center;margin-top:6px">' + I.lock + naira(p.lockedKobo) + ' unlocks on schedule</p>' : '') +
+      (kobo(p.lockedKobo) ? '<p class="muted lock" style="justify-content:center;margin-top:6px">' + I.lock + naira(p.lockedKobo) + (termLocked ? ' locked until ' + dDate(p.lockedUntil) + ' (' + p.lockTermMonths + '-month term)' : ' unlocks on schedule') + '</p>' : '') +
       '<div class="bar" style="margin-top:14px"><i style="width:' + (kobo(p.balanceKobo) ? Math.round(spendable(p) / kobo(p.balanceKobo) * 100) : 0) + '%;background:' + colorFor(idx) + '"></i></div>' +
       '<p class="hint" style="margin-top:8px">' + (p.targetPercent ? p.targetPercent + '% of every split' : 'Not part of the split') + ' · ' + naira(p.balanceKobo) + ' in total</p></div>' +
       '<div class="btn-row" style="margin-top:14px"><button class="btn btn-sun" id="pay">' + I.send + 'Pay from ' + esc(p.name) + '</button></div>' +
       (landing() ? '<button class="btn btn-line" id="top" style="margin-top:10px">Move money in</button>' : '') +
+      (termLocked
+        ? '<button class="btn btn-line" id="breakLock" style="margin-top:10px">' + I.lock + 'Break lock early</button>'
+        : (kobo(p.balanceKobo) ? '<button class="btn btn-line" id="lockIt" style="margin-top:10px">' + I.lock + 'Lock this pocket</button>' : '')) +
       '<div class="section-h"><h3>Release schedule</h3></div><div id="tr" class="list"><div class="empty"><span class="spin" style="color:var(--orange);display:inline-block"></span></div></div>');
     $('#pay').onclick = function () { go('pay', p.id); };
     var top = $('#top'); if (top) top.onclick = function () { moveIn(p); };
+    var lockBtn = $('#lockIt'); if (lockBtn) lockBtn.onclick = function () { openLockSheet(p); };
+    var breakBtn = $('#breakLock'); if (breakBtn) breakBtn.onclick = function () { openBreakLockSheet(p); };
     api('/enough/purposes/' + encodeURIComponent(p.id) + '/tranches').then(function (ts) { drawTranches(p, ts || []); }).catch(function (e) { $('#tr').innerHTML = '<p class="empty">' + esc(e.message) + '</p>'; });
   };
+  /* Term-locked pockets: commit a pocket's whole balance for 6 or 12 months; breaking early costs 3% on whatever's withdrawn, credited immediately — see server/src/modules/enough/enough-purposes.service.ts lockPurpose/breakLock. */
+  function openLockSheet(p) {
+    var el = openSheet('<h2>Lock ' + esc(p.name) + '</h2><p class="lede">Commits the whole balance, ' + naira(p.balanceKobo) + ', for a fixed term — it can\u2019t be spent, paid from or transferred out until then. Breaking it early costs 3% on whatever you take out.</p>' +
+      '<div class="chips" style="margin-top:16px;justify-content:center">' + [[6, '6 months'], [12, '1 year']].map(function (o) { return '<button class="chip" data-m="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div><p class="err" id="lkerr" hidden></p>');
+    $$('[data-m]', el).forEach(function (b) {
+      b.onclick = function () {
+        busy(b, true);
+        api('/enough/purposes/' + encodeURIComponent(p.id) + '/lock', { method: 'POST', body: { termMonths: +b.getAttribute('data-m') } })
+          .then(loadMoney).then(function () { var label = b.textContent; closeSheet(); toast(esc(p.name) + ' locked for ' + label); routes.purpose(p.id); })
+          .catch(function (x) { busy(b, false); showErr($('#lkerr', el), x.message); });
+      };
+    });
+  }
+  function openBreakLockSheet(p) {
+    var bal = kobo(p.balanceKobo);
+    var el = openSheet('<h2>Break lock on ' + esc(p.name) + '</h2><p class="lede">' + naira(bal) + ' is locked until ' + dDate(p.lockedUntil) + '. Take some or all of it out now \u2014 a 3% fee applies, the rest lands in your landing spot right away.</p>' +
+      '<div class="amount"><span>\u20a6</span><input id="bamt" inputmode="decimal" placeholder="0" aria-label="Amount in naira"></div>' +
+      '<div class="chips" style="justify-content:center">' + [0.25, 0.5, 1].map(function (f) { return '<button class="chip" data-f="' + f + '">' + (f === 1 ? 'All' : f * 100 + '%') + '</button>'; }).join('') + '</div>' +
+      '<p class="hint" id="bfee" style="text-align:center;margin-top:8px"></p>' +
+      '<p class="err" id="berr" hidden></p><button class="btn btn-ink" id="bgo" style="margin-top:16px">Break lock</button>');
+    var amt = $('#bamt', el); fitAmount(amt);
+    function updateFee() {
+      var k = toKobo(amt.value), fee = Math.round(k * 0.03);
+      $('#bfee', el).textContent = k ? ('Fee: ' + naira(fee) + ' \u00b7 You get: ' + naira(k - fee)) : '';
+    }
+    amt.oninput = function () { amt.value = fmtTyping(amt.value); updateFee(); };
+    $$('[data-f]', el).forEach(function (b) { b.onclick = function () { amt.value = fmtTyping(String(Math.floor(bal * +b.getAttribute('data-f')) / 100)); fitAmount(amt); updateFee(); }; });
+    $('#bgo', el).onclick = function () {
+      var k = toKobo(amt.value);
+      if (!k) return showErr($('#berr', el), 'Enter an amount.');
+      if (k > bal) return showErr($('#berr', el), 'Only ' + naira(bal) + ' is locked in ' + p.name + '.');
+      var fee = Math.round(k * 0.03);
+      askPin('Break lock on ' + naira(k) + '?', 'A 3% fee (' + naira(fee) + ') applies, and this can\u2019t be undone. Enter your PIN to confirm.', function (pin) {
+        return api('/enough/purposes/' + encodeURIComponent(p.id) + '/break-lock', { method: 'POST', body: { amountKobo: k, pin: pin } })
+          .then(loadMoney).then(function () { toast(naira(k) + ' broken out of ' + p.name); routes.purpose(p.id); });
+      });
+    };
+  }
   function drawTranches(p, ts) {
     var box = $('#tr'); if (!box) return;
     var pending = ts.filter(function (t) { return !t.released && new Date(t.releaseAt) > Date.now(); }).sort(function (a, b) { return new Date(a.releaseAt) - new Date(b.releaseAt); });

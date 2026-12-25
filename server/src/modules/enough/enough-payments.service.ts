@@ -78,9 +78,11 @@ export class EnoughPaymentsService {
     return account;
   }
 
-  private async lockedKoboForPurpose(purposeId: string): Promise<bigint> {
+  /** A term-locked purpose (see EnoughPurposesService) has its WHOLE balance locked — tranches are moot underneath that. */
+  private async lockedKoboForPurpose(purpose: { id: string; balanceKobo: bigint; lockedUntil: Date | null }): Promise<bigint> {
+    if (purpose.lockedUntil && purpose.lockedUntil > new Date()) return purpose.balanceKobo;
     const agg = await this.prisma.enoughPurposeTranche.aggregate({
-      where: { purposeId, releaseAt: { gt: new Date() }, releasedEarlyAt: null },
+      where: { purposeId: purpose.id, releaseAt: { gt: new Date() }, releasedEarlyAt: null },
       _sum: { amountKobo: true },
     });
     return agg._sum.amountKobo ?? BigInt(0);
@@ -146,7 +148,7 @@ export class EnoughPaymentsService {
     if (source.type === 'purpose') {
       const purpose = await this.prisma.enoughPurpose.findUnique({ where: { id: source.purposeId } });
       if (!purpose || purpose.enoughAccountId !== account.id) throw new NotFoundException('Pocket not found.');
-      const locked = await this.lockedKoboForPurpose(purpose.id);
+      const locked = await this.lockedKoboForPurpose(purpose);
       const available = purpose.balanceKobo - locked;
       if (available < amountKobo) {
         throw new BadRequestException('Not enough unlocked money in that pocket to send that much.');

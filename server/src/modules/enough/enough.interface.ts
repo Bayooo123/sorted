@@ -87,7 +87,7 @@ export interface PlanPurpose {
 /** PLAN.md "Enough: History tab" — a single chronological feed over EnoughDepositEvent + EnoughAllocationEvent + EnoughPaymentEvent + EnoughPocketTransferEvent. */
 export interface HistoryEntry {
   id: string;
-  type: 'deposit' | 'allocation' | 'payment' | 'pocket_transfer';
+  type: 'deposit' | 'allocation' | 'payment' | 'pocket_transfer' | 'lock_break';
   amountKobo: string;
   occurredAt: string;
   /** Only set for type 'allocation' — which purpose the money was pushed into. */
@@ -98,7 +98,7 @@ export interface HistoryEntry {
   /** Only set for type 'pocket_transfer'. */
   fromPurposeName?: string;
   toPurposeName?: string;
-  /** Only set for type 'pocket_transfer' — kept by Enough, already excluded from amountKobo's twin netKobo (not shown separately; amountKobo IS what left fromPurpose). */
+  /** Only set for type 'pocket_transfer' or 'lock_break' — kept by Enough, already excluded from amountKobo's twin netKobo (not shown separately; amountKobo IS what left the source). */
   feeKobo?: string;
 }
 
@@ -120,8 +120,20 @@ export interface PurposeView {
   balanceKobo: string;
   /** Suggested share of income, 1-100, from an applied plan — null for a hand-created purpose. */
   targetPercent: number | null;
-  /** Sum of this purpose's not-yet-released tranches — informational only, see EnoughPurposesService's doc comment. */
+  /** Sum of this purpose's not-yet-released tranches, OR its full balance while term-locked — see EnoughPurposesService's doc comment. */
   lockedKobo: string;
+  /** ISO timestamp — set while this pocket is under a fixed-term lock (lockPurpose), null otherwise. */
+  lockedUntil: string | null;
+  /** 6 or 12 — the term lockPurpose was called with. Null once unlocked. */
+  lockTermMonths: number | null;
+}
+
+export interface LockBreakResult {
+  purpose: PurposeView;
+  availableBalanceKobo: string;
+  amountKobo: string;
+  feeKobo: string;
+  netKobo: string;
 }
 
 /** Splits an allocate() push into N tranches releasing every intervalDays — see EnoughPurposesService.allocate. */

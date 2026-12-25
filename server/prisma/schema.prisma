@@ -1003,6 +1003,7 @@ model EnoughAccount {
   payments         EnoughPaymentEvent[]
   pocketTransfers  EnoughPocketTransferEvent[]
   payees           EnoughPayee[]
+  lockBreaks       EnoughPurposeLockBreakEvent[]
   createdAt        DateTime                    @default(now())
   updatedAt        DateTime                    @updatedAt
 }
@@ -1035,12 +1036,23 @@ model EnoughPurpose {
   // created by hand. A target, never enforced automatically — pushing
   // money in from the landing spot stays a deliberate, manual action.
   targetPercent   Int?
+  // A fixed-term commitment on this pocket's ENTIRE balance (any pocket,
+  // not just Housing — Housing is just the obvious first use case, e.g.
+  // a rent/housing deposit someone commits not to touch). Set by
+  // lockPurpose (lockTermMonths is 6 or 12), cleared when breakLock
+  // empties the balance. While lockedUntil is in the future, the whole
+  // balanceKobo counts as locked (see lockedKoboByPurpose) — distinct
+  // from, and on top of, the EnoughPurposeTranche mechanism, which never
+  // locks more than the tranche rows actually say.
+  lockedUntil     DateTime?
+  lockTermMonths  Int?
   createdAt       DateTime                    @default(now())
   updatedAt       DateTime                    @updatedAt
   allocations     EnoughAllocationEvent[]
   tranches        EnoughPurposeTranche[]
   transfersOut    EnoughPocketTransferEvent[] @relation("PocketTransferFrom")
   transfersIn     EnoughPocketTransferEvent[] @relation("PocketTransferTo")
+  lockBreaks      EnoughPurposeLockBreakEvent[]
 
   @@unique([enoughAccountId, name])
 }
@@ -1095,6 +1107,22 @@ model EnoughPocketTransferEvent {
   fromPurpose     EnoughPurpose @relation("PocketTransferFrom", fields: [fromPurposeId], references: [id])
   toPurposeId     String
   toPurpose       EnoughPurpose @relation("PocketTransferTo", fields: [toPurposeId], references: [id])
+  amountKobo      BigInt
+  feeKobo         BigInt
+  netKobo         BigInt
+  createdAt       DateTime      @default(now())
+}
+
+// EnoughPurposesService.breakLock — an early exit from a term-locked
+// pocket (see EnoughPurpose.lockedUntil). Unlike EnoughPocketTransferEvent
+// this moves money OUT of a purpose straight back to the landing spot,
+// always instantly, never delayed by EnoughStrictnessLevel.
+model EnoughPurposeLockBreakEvent {
+  id              String        @id @default(cuid())
+  enoughAccountId String
+  enoughAccount   EnoughAccount @relation(fields: [enoughAccountId], references: [id])
+  purposeId       String
+  purpose         EnoughPurpose @relation(fields: [purposeId], references: [id])
   amountKobo      BigInt
   feeKobo         BigInt
   netKobo         BigInt

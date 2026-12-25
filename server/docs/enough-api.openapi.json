@@ -825,6 +825,96 @@
         ]
       }
     },
+    "/enough/purposes/{id}/lock": {
+      "post": {
+        "operationId": "EnoughPurposesController_lock",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LockPurposeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurposeViewResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Enough - Purposes"
+        ]
+      }
+    },
+    "/enough/purposes/{id}/break-lock": {
+      "post": {
+        "operationId": "EnoughPurposesController_breakLock",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BreakPurposeLockDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LockBreakResultResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Enough - Purposes"
+        ]
+      }
+    },
     "/enough/plan/generate": {
       "post": {
         "operationId": "EnoughPlanController_generate",
@@ -1699,7 +1789,8 @@
               "deposit",
               "allocation",
               "payment",
-              "pocket_transfer"
+              "pocket_transfer",
+              "lock_break"
             ]
           },
           "amountKobo": {
@@ -1727,7 +1818,7 @@
           },
           "fromPurposeName": {
             "type": "string",
-            "description": "Only set for type 'pocket_transfer'."
+            "description": "Set for type 'pocket_transfer' (the source pocket) and 'lock_break' (the pocket the lock was broken on)."
           },
           "toPurposeName": {
             "type": "string",
@@ -1735,7 +1826,7 @@
           },
           "feeKobo": {
             "type": "string",
-            "description": "Only set for type 'pocket_transfer' — kept by Enough."
+            "description": "Set for type 'pocket_transfer' and 'lock_break' — kept by Enough."
           }
         },
         "required": [
@@ -1828,7 +1919,17 @@
           },
           "lockedKobo": {
             "type": "string",
-            "description": "Sum of this purpose's not-yet-released tranches — informational only."
+            "description": "Sum of this purpose's not-yet-released tranches, or its full balance while term-locked."
+          },
+          "lockedUntil": {
+            "type": "string",
+            "nullable": true,
+            "description": "ISO timestamp this pocket is locked until, null if not term-locked."
+          },
+          "lockTermMonths": {
+            "type": "number",
+            "nullable": true,
+            "description": "6 or 12 — the term this pocket was locked for."
           }
         },
         "required": [
@@ -1836,7 +1937,9 @@
           "name",
           "balanceKobo",
           "targetPercent",
-          "lockedKobo"
+          "lockedKobo",
+          "lockedUntil",
+          "lockTermMonths"
         ]
       },
       "CreatePurposeDto": {
@@ -2042,6 +2145,71 @@
         },
         "required": [
           "pin"
+        ]
+      },
+      "LockPurposeDto": {
+        "type": "object",
+        "properties": {
+          "termMonths": {
+            "type": "number",
+            "enum": [
+              6,
+              12
+            ],
+            "description": "Term length in months"
+          }
+        },
+        "required": [
+          "termMonths"
+        ]
+      },
+      "BreakPurposeLockDto": {
+        "type": "object",
+        "properties": {
+          "amountKobo": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Amount to break out early — up to the pocket's full balance. The rest, if any, stays locked under the original term."
+          },
+          "pin": {
+            "type": "string",
+            "pattern": "^\\d{4}$",
+            "description": "Exactly 4 digits"
+          }
+        },
+        "required": [
+          "amountKobo",
+          "pin"
+        ]
+      },
+      "LockBreakResultResponseDto": {
+        "type": "object",
+        "properties": {
+          "purpose": {
+            "$ref": "#/components/schemas/PurposeViewResponseDto"
+          },
+          "availableBalanceKobo": {
+            "type": "string",
+            "description": "The landing spot's new balance — where the net amount was credited."
+          },
+          "amountKobo": {
+            "type": "string"
+          },
+          "feeKobo": {
+            "type": "string",
+            "description": "3% of amountKobo — kept by Enough."
+          },
+          "netKobo": {
+            "type": "string",
+            "description": "amountKobo minus feeKobo — what actually landed in the landing spot, available immediately."
+          }
+        },
+        "required": [
+          "purpose",
+          "availableBalanceKobo",
+          "amountKobo",
+          "feeKobo",
+          "netKobo"
         ]
       },
       "PlanPurposeResponseDto": {
