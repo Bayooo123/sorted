@@ -1020,6 +1020,104 @@
           "Enough - Payments"
         ]
       }
+    },
+    "/enough/payees": {
+      "get": {
+        "operationId": "EnoughPayeesController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PayeeViewResponseDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Enough - Payees"
+        ]
+      },
+      "post": {
+        "operationId": "EnoughPayeesController_add",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddPayeeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayeeViewResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Enough - Payees"
+        ]
+      }
+    },
+    "/enough/payees/{id}": {
+      "delete": {
+        "operationId": "EnoughPayeesController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Enough - Payees"
+        ]
+      }
     }
   },
   "info": {
@@ -2152,6 +2250,57 @@
           "bankCode",
           "accountNumber",
           "pin"
+        ]
+      },
+      "PayeeViewResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "bankCode": {
+            "type": "string"
+          },
+          "bankName": {
+            "type": "string",
+            "nullable": true
+          },
+          "accountNumber": {
+            "type": "string"
+          },
+          "accountName": {
+            "type": "string"
+          },
+          "lastUsedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "bankCode",
+          "bankName",
+          "accountNumber",
+          "accountName",
+          "lastUsedAt"
+        ]
+      },
+      "AddPayeeDto": {
+        "type": "object",
+        "properties": {
+          "bankCode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20
+          },
+          "accountNumber": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 20
+          }
+        },
+        "required": [
+          "bankCode",
+          "accountNumber"
         ]
       }
     }

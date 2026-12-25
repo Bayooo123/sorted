@@ -5,6 +5,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { NOTIFICATIONS_PORT, NotificationsPort } from '../reputation-notifications/notifications.interface';
 import { BankOption, PaymentEventView, PaymentSource, ResolvedAccount, SETTLEMENT_PAYOUT_PORT, BachsPayoutPort } from './enough.interface';
 import { TransactPayPayoutProvider } from './providers/transactpay-payout.provider';
+import { EnoughPayeesService } from './enough-payees.service';
 
 /**
  * PLAN.md "Enough: Make Payment" / "Settlement sweep" — debits the source
@@ -44,6 +45,7 @@ export class EnoughPaymentsService {
     // rail, same reasoning as EnoughAccountsService injecting
     // PagaConnectAccountProvider directly for migrateToPaga.
     private readonly transactPayPayouts: TransactPayPayoutProvider,
+    private readonly payees: EnoughPayeesService,
   ) {}
 
   private toView(p: {
@@ -239,6 +241,16 @@ export class EnoughPaymentsService {
           });
       }
 
+      // Fire-and-log, not fire-and-fail — see this method's other
+      // notify() calls for the same discipline. A saved-payee record is
+      // a convenience, not something that should fail an already-
+      // completed payment.
+      if (resolvedSynchronously) {
+        this.payees.recordFromPayment(account.id, bankCode, bank?.name ?? null, accountNumber, resolved.accountName).catch((err) => {
+          this.logger.warn(`Saving payee for payment ${paymentEvent.id} failed: ${err instanceof Error ? err.message : err}`);
+        });
+      }
+
       return this.toView(updated);
     } catch (err) {
       // Synchronous failure — credit the source back and mark failed
@@ -320,6 +332,12 @@ export class EnoughPaymentsService {
 
     if (succeeded) {
       await this.prisma.enoughPaymentEvent.update({ where: { id: payment.id }, data: { status: 'completed' } });
+      // Fire-and-log, not fire-and-fail — see initiatePayment's own call for the same discipline.
+      this.payees
+        .recordFromPayment(payment.enoughAccountId, payment.recipientBankCode, payment.recipientBankName, payment.recipientAccountNumber, payment.recipientAccountName)
+        .catch((err) => {
+          this.logger.warn(`Saving payee for payment ${payment.id} failed: ${err instanceof Error ? err.message : err}`);
+        });
     } else {
       await this.creditBackAndMarkFailed(
         payment.id,

@@ -297,3 +297,13 @@ export interface PaymentEventView {
   recipientAccountName: string;
   createdAt: string;
 }
+
+/** Design's "Payees" screen — a saved recipient, explicit and persistent, separate from recent-payment history. */
+export interface PayeeView {
+  id: string;
+  bankCode: string;
+  bankName: string | null;
+  accountNumber: string;
+  accountName: string;
+  lastUsedAt: string;
+}

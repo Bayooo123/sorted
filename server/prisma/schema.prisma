@@ -1002,6 +1002,7 @@ model EnoughAccount {
   allocationEvents EnoughAllocationEvent[]
   payments         EnoughPaymentEvent[]
   pocketTransfers  EnoughPocketTransferEvent[]
+  payees           EnoughPayee[]
   createdAt        DateTime                    @default(now())
   updatedAt        DateTime                    @updatedAt
 }
@@ -1137,6 +1138,31 @@ model EnoughPaymentEvent {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+// Design's "Payees" screen — a recipient saved after a successful payment
+// (EnoughPaymentsService upserts one whenever a payment actually reaches
+// 'completed', not on mere initiation), plus addPayee for saving one
+// ahead of ever paying them. Deliberately separate from the "recent
+// recipients from payment history" shown in the web clients (see that
+// code's own doc comment) — this is explicit, named, persistent storage,
+// not a derived view. accountName is always resolved server-side via the
+// same settlement.resolveAccount() call payments use, never trusted from
+// the client.
+model EnoughPayee {
+  id              String        @id @default(cuid())
+  enoughAccountId String
+  enoughAccount   EnoughAccount @relation(fields: [enoughAccountId], references: [id])
+
+  bankCode      String
+  bankName      String?
+  accountNumber String
+  accountName   String
+
+  lastUsedAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+
+  @@unique([enoughAccountId, bankCode, accountNumber])
 }
 
 // PLAN.md "Settlement sweep" — audit trail for SettlementSweepService's
