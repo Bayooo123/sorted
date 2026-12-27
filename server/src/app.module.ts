@@ -17,6 +17,7 @@ import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { AdminAuthModule } from './modules/admin-auth/admin-auth.module';
 import { EnoughModule } from './modules/enough/enough.module';
 import { RiderModule } from './modules/rider/rider.module';
+import { OjonyaModule } from './modules/ojonya/ojonya.module';
 
 /**
  * Composition root. The modules below correspond 1:1 to HANDOFF.md §3, plus
@@ -45,6 +46,7 @@ import { RiderModule } from './modules/rider/rider.module';
     AdminAuthModule,
     EnoughModule,
     RiderModule,
+    OjonyaModule,
   ],
 })
 export class AppModule {}

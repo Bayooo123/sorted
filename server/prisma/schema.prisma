@@ -1215,3 +1215,215 @@ model SettlementSweep {
   failureReason String?
   createdAt     DateTime              @default(now())
 }
+
+// ---------------------------------------------------------------------------
+// Ojonya (PLAN.md "Ojonya") — made-to-order native wear, live at
+// /ojonya and /ojonya/app. Reuses Sorted's User/password auth the same way
+// Enough does, but keeps every row of its own in Ojonya* tables and holds
+// only a plain userId (no relation), so nothing here can touch or be
+// blocked by Sorted's or Enough's tables. Money is BigInt kobo throughout.
+// ---------------------------------------------------------------------------
+
+model OjonyaProfile {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  role      String // 'customer' | 'designer'
+  firstName String
+  surname   String
+  phone     String
+  email     String
+  age       Int
+  shopsFor  String? // 'male' | 'female' | 'both' — customers only
+  createdAt DateTime @default(now())
+}
+
+model OjonyaDesigner {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  brandName     String
+  sews          String // 'male' | 'female' | 'both'
+  area          String // public, e.g. "Mushin, Lagos"
+  address       String // private — front desk and riders only
+  bankName      String?
+  accountNumber String?
+  accountName   String?
+  status        String   @default("pending") // 'pending' | 'approved' | 'rejected'
+  statusNote    String?
+  paused        Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  items      OjonyaItem[]
+  orders     OjonyaOrder[]
+  reviews    OjonyaReview[]
+}
+
+model OjonyaItem {
+  id           String         @id @default(cuid())
+  designerId   String
+  designer     OjonyaDesigner @relation(fields: [designerId], references: [id])
+  name         String
+  category     String
+  wearer       String // 'male' | 'female' | 'couple' | 'kids'
+  photoId      String
+  sewingKobo   BigInt
+  material     String
+  yards        Float
+  materialKobo BigInt
+  days         Int
+  sleeves      String[]
+  colours      String[]
+  capKobo      BigInt? // null: no cap/headwrap offered
+  status       String         @default("pending") // 'pending' | 'live' | 'hidden' | 'rejected'
+  statusNote   String?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  orders OjonyaOrder[]
+
+  @@index([status])
+  @@index([designerId])
+}
+
+// Saved measurements, one row per person a customer orders for.
+model OjonyaPerson {
+  id           String   @id @default(cuid())
+  userId       String
+  name         String
+  wearer       String // 'male' | 'female'
+  measurements Json // { chest: 42, ... } always inches
+  updatedAt    DateTime @updatedAt
+  createdAt    DateTime @default(now())
+
+  @@index([userId])
+}
+
+// Bytes live in Postgres, same pilot-scale choice as the rest of this
+// schema (see common/image-data-uri.ts). id is a random UUID because the
+// image route is public — the id is the only thing guarding it.
+model OjonyaPhoto {
+  id        String   @id @default(uuid())
+  userId    String
+  mime      String
+  bytes     Bytes
+  createdAt DateTime @default(now())
+}
+
+model OjonyaOrder {
+  id             String          @id @default(cuid())
+  number         Int             @unique @default(autoincrement()) // shown as OJ-<1000 + number>
+  userId         String
+  designerId     String?
+  designer       OjonyaDesigner? @relation(fields: [designerId], references: [id])
+  itemId         String?
+  item           OjonyaItem?     @relation(fields: [itemId], references: [id])
+  title          String
+  wearer         String
+  choices        Json // { sleeve, colour, cap, material, ... } as the customer saw them
+  notes          String?
+  photoIds       String[]
+  personName     String
+  measurements   Json // snapshot: later edits to OjonyaPerson never change an order
+  addressText    String
+  area           String
+  contactPhone   String
+  neededBy       DateTime?
+  status         String          @default("requested") // see ojonya.rules.ts
+  arriveBy       DateTime?
+  quoteNote      String?
+  materialKobo   BigInt?
+  sewingKobo     BigInt?
+  deliveryKobo   BigInt?
+  totalKobo      BigInt?
+  depositKobo    BigInt?
+  designerKobo   BigInt? // what the designer is paid — never shown to the customer
+  payPlan        String? // 'full' | 'part'
+  paidKobo       BigInt          @default(0)
+  designerPaidAt DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  events     OjonyaOrderEvent[]
+  payments   OjonyaPayment[]
+  messages   OjonyaMessage[]
+  complaints OjonyaComplaint[]
+  review     OjonyaReview?
+
+  @@index([userId])
+  @@index([designerId])
+  @@index([status])
+}
+
+model OjonyaOrderEvent {
+  id        String      @id @default(cuid())
+  orderId   String
+  order     OjonyaOrder @relation(fields: [orderId], references: [id])
+  status    String
+  actor     String // 'customer' | 'designer' | 'desk'
+  note      String?
+  photoId   String?
+  createdAt DateTime    @default(now())
+
+  @@index([orderId])
+}
+
+// Append-only record of money the front desk confirmed. A refund is a
+// negative row, never an edit.
+model OjonyaPayment {
+  id          String      @id @default(cuid())
+  orderId     String
+  order       OjonyaOrder @relation(fields: [orderId], references: [id])
+  amountKobo  BigInt
+  method      String
+  reference   String      @unique
+  confirmedBy String
+  createdAt   DateTime    @default(now())
+
+  @@index([orderId])
+}
+
+model OjonyaMessage {
+  id        String      @id @default(cuid())
+  orderId   String
+  order     OjonyaOrder @relation(fields: [orderId], references: [id])
+  sender    String // 'customer' | 'designer' | 'desk'
+  body      String
+  createdAt DateTime    @default(now())
+
+  @@index([orderId])
+}
+
+model OjonyaReview {
+  id         String         @id @default(cuid())
+  orderId    String         @unique
+  order      OjonyaOrder    @relation(fields: [orderId], references: [id])
+  designerId String
+  designer   OjonyaDesigner @relation(fields: [designerId], references: [id])
+  firstName  String
+  title      String
+  stars      Int
+  body       String
+  reply      String?
+  createdAt  DateTime       @default(now())
+
+  @@index([designerId])
+}
+
+model OjonyaComplaint {
+  id            String       @id @default(cuid())
+  number        Int          @unique @default(autoincrement()) // shown as C-<100 + number>
+  userId        String
+  orderId       String?
+  order         OjonyaOrder? @relation(fields: [orderId], references: [id])
+  reason        String
+  detail        String
+  wants         String
+  photoId       String?
+  designerReply String?
+  status        String       @default("open") // 'open' | 'settled'
+  decision      String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([userId])
+  @@index([status])
+}
