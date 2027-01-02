@@ -4195,3 +4195,34 @@ to do, same as `BACHS_WEBHOOK_SECRET` originally did.
 
 *Per HANDOFF.md §10: stop here for review. Slice 4 (Payments module +
 Escrow funding) does not start until this plan is approved.*
+
+---
+
+## Ojonya — IMPLEMENTED (MVP)
+
+Made-to-order native wear. Its own brand (red/white, Archivo), living under
+Sorted's domain and backend.
+
+- `/ojonya` — landing page (`ojonya.html`, assets in `ojonya-assets/`).
+- `/ojonya/app` — installable web app for customers and designers
+  (`ojonya-app.html`, `ojonya-app.webmanifest`, `ojonya-sw.js`).
+- `/ojonya/desk` — front desk (`ojonya-desk.html`), same admin login as
+  `dashboard.html`.
+- API: `server/src/modules/ojonya`. Accounts are Sorted's own `User` rows
+  via `IdentityService` (same approach as Enough); everything else is in
+  `Ojonya*` tables that no other module reads. The order lifecycle and who
+  may move it is in `ojonya.rules.ts`.
+
+**Money is recorded, not collected.** The front desk sends payment details,
+sees the transfer arrive, and records it (`OjonyaPayment`, unique reference,
+refunds are negative rows). Nothing in this module calls a payment provider.
+Online checkout is the next slice: it should go through `PaymentsProvider`,
+and needs a decision on who the merchant of record is — see "Split payment
+pivot" for why Sorted can't hold a professional's money.
+
+**Every order is priced by the desk** before the customer pays, so no fee,
+deposit percentage or commission is hardcoded.
+
+Not built yet: online payment, SMS/WhatsApp/push notifications (the app
+refreshes when reopened), group/aso ebi orders, home measuring visits,
+address change after ordering, automatic refund rules.

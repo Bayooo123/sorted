@@ -179,9 +179,11 @@ export class IdentityService implements IdentityPort {
     // Fire-and-log, not fire-and-fail: a Resend outage is real, but it
     // must never turn an otherwise-successful signup into a 500 — the
     // account already exists in the DB by this point.
-    this.notifications.notify({ userId: user.id, email, phone }, { kind: 'user_signed_up', name }).catch((err) => {
-      this.logger.warn(`Welcome notification failed for user ${user.id}: ${err instanceof Error ? err.message : err}`);
-    });
+    if (!input.skipWelcome) {
+      this.notifications.notify({ userId: user.id, email, phone }, { kind: 'user_signed_up', name }).catch((err) => {
+        this.logger.warn(`Welcome notification failed for user ${user.id}: ${err instanceof Error ? err.message : err}`);
+      });
+    }
 
     const accessToken = await this.jwt.signAsync({ sub: user.id });
     return { accessToken, user: await this.getUser(user.id) };

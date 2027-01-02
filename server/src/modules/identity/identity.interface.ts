@@ -120,6 +120,8 @@ export interface SignupInput {
   // design/enough-mobile-screens.html Screen 1).
   state?: string;
   password: string;
+  /** Server-side callers only (never on SignupDto): Ojonya signs people up under its own name, so it skips the Sorted-branded welcome. */
+  skipWelcome?: boolean;
 }
 
 /** identifier is an email or a phone number — IdentityService looks up both columns. */
