@@ -808,6 +808,27 @@ model SiteEvent {
 }
 
 // ---------------------------------------------------------------------------
+// Enough waitlist — public signup capture for enough.html's "Join the
+// waitlist" form (see EnoughWaitlistController). Deliberately its own
+// table rather than a row on Lead: Lead is the WhatsApp-gig intake record
+// below (phone + free-text message + submarket guess) and this is a
+// single email-or-phone contact with no message, so forcing one into the
+// other's shape would mean nullable columns going the wrong way on both
+// sides. Unique on contact so a double-submit upserts instead of
+// duplicating.
+// ---------------------------------------------------------------------------
+
+model EnoughWaitlistSignup {
+  id        String   @id @default(cuid())
+  contact   String   @unique // email or phone, exactly as the visitor typed it
+  source    String? // the form's section className, e.g. "hero" or "final-card" — which CTA converted
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([createdAt])
+}
+
+// ---------------------------------------------------------------------------
 // Leads (PLAN.md "WhatsApp intake: capture + human handoff") — replaces the
 // guided category/location/price/assignment WhatsApp gig-posting flow.
 // A client's free-text message is captured here, best-effort tagged with a

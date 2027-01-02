@@ -6,5 +6,12 @@
 export function corsOrigins(): string[] {
   const configured = process.env.CORS_ALLOWED_ORIGINS;
   if (configured) return configured.split(',').map((o) => o.trim());
-  return ['https://sorted.com.ng', 'https://www.sorted.com.ng', 'http://localhost:3000', 'http://localhost:5173'];
+  return [
+    'https://sorted.com.ng',
+    'https://www.sorted.com.ng',
+    'https://enough.ng',
+    'https://www.enough.ng',
+    'http://localhost:3000',
+    'http://localhost:5173',
+  ];
 }

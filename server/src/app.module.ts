@@ -13,6 +13,7 @@ import { ReputationNotificationsModule } from './modules/reputation-notification
 import { RatingsModule } from './modules/ratings/ratings.module';
 import { WhatsappWebhookModule } from './modules/whatsapp/whatsapp-webhook.module';
 import { SiteEventsModule } from './modules/site-events/site-events.module';
+import { EnoughWaitlistModule } from './modules/enough-waitlist/enough-waitlist.module';
 import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { AdminAuthModule } from './modules/admin-auth/admin-auth.module';
 import { EnoughModule } from './modules/enough/enough.module';
@@ -41,6 +42,7 @@ import { RiderModule } from './modules/rider/rider.module';
     RatingsModule,
     WhatsappWebhookModule,
     SiteEventsModule,
+    EnoughWaitlistModule,
     AnalyticsModule,
     AdminAuthModule,
     EnoughModule,
